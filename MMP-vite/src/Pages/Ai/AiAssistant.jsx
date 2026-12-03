@@ -381,6 +381,25 @@ const getOutOfStockTotal = (content) => {
 };
 
 /* =====================================================
+   DISPLAY ONLY: HIDE "Quantity: X" LINES
+   (does not modify stored message / backend response)
+===================================================== */
+
+const hideQuantityForDisplay = (content) => {
+  if (typeof content !== "string") {
+    return content;
+  }
+
+  return content
+    .split("\n")
+    .filter(
+      (line) =>
+        !/^\s*(Quantity|मात्रा)\s*:/i.test(line)
+    )
+    .join("\n");
+};
+
+/* =====================================================
    COMPONENT
 ===================================================== */
 
@@ -469,6 +488,83 @@ const [waitingForLocationPartcode, setWaitingForLocationPartcode] =
         isGreeting: true,
       },
     ]);
+  }, []);
+
+  /* ===================================================
+     AUTO SPEAK WELCOME MESSAGE ON PAGE OPEN
+  =================================================== */
+
+  useEffect(() => {
+    let timerId = null;
+
+    const speakGreeting = () => {
+      if (!autoSpeakRef.current) {
+        return;
+      }
+
+      const greetingLanguage =
+        languageRef.current;
+
+      speakMessage(
+        UI[greetingLanguage]?.greeting ||
+          UI.en.greeting,
+        0,
+        greetingLanguage
+      );
+    };
+
+    const speakAfterInteraction = () => {
+      window.removeEventListener(
+        "pointerdown",
+        speakAfterInteraction
+      );
+      window.removeEventListener(
+        "keydown",
+        speakAfterInteraction
+      );
+
+      speakGreeting();
+    };
+
+    /*
+     * Browsers block speech until the user has
+     * interacted with the page. If the page was
+     * opened via in-app navigation, speak right away;
+     * otherwise (hard refresh / direct URL) speak on
+     * the first click or key press.
+     */
+    const hasUserActivation =
+      navigator.userActivation
+        ? navigator.userActivation.hasBeenActive
+        : true;
+
+    if (hasUserActivation) {
+      timerId = setTimeout(speakGreeting, 600);
+    } else {
+      window.addEventListener(
+        "pointerdown",
+        speakAfterInteraction
+      );
+      window.addEventListener(
+        "keydown",
+        speakAfterInteraction
+      );
+    }
+
+    return () => {
+      clearTimeout(timerId);
+
+      window.removeEventListener(
+        "pointerdown",
+        speakAfterInteraction
+      );
+      window.removeEventListener(
+        "keydown",
+        speakAfterInteraction
+      );
+    };
+
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   /* ===================================================
@@ -956,7 +1052,7 @@ const speakMessage = (
   window.speechSynthesis.cancel();
   setSpeakingIndex(null);
 
-  const cleanText = String(text)
+  const cleanText = hideQuantityForDisplay(String(text))
     .replace(/[\*_#]/g, "")
     .replace(
       /[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu,
@@ -2183,7 +2279,11 @@ if (question.en === "Location by Partcode") {
                        NORMAL MESSAGE
                     ================================================= */
 
-                    message.content
+                    message.role === "assistant"
+                      ? hideQuantityForDisplay(
+                          message.content
+                        )
+                      : message.content
                   )}
 
                   {/* =================================================
