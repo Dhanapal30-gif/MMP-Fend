@@ -401,6 +401,11 @@ const Post_UnitComponentReportSeprateProductMMPDashboard = `${url}/unitcomponent
 export const fetchUnitComponentReportSeprateProductMMPDashboard = (formData) =>
   axios.post(Post_UnitComponentReportSeprateProductMMPDashboard, formData);
 
+// Product-wise average value — same filter payload as the main dashboard API
+const Post_ProductWiseAverageValueMMPUnitconsumptionDashboard = `${url}/unitcomponent/fetchProductWiseAverageValueMMPUnitconsumptionDashboard`;
+export const fetchProductWiseAverageValueMMPUnitconsumptionDashboard = (formData) =>
+  axios.post(Post_ProductWiseAverageValueMMPUnitconsumptionDashboard, formData);
+
 const Get_PTLPutawayTicket = `${url}/localPutawayCon/fetchPTLStorePutawayTicket`;
 export const fetchPTLPutawayTicket = () => axios.get(Get_PTLPutawayTicket);
 
