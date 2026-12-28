@@ -26,6 +26,7 @@ const Add_Po_Detail = () => {
   const [handleSubmitButton, setHandleSubmitButton] = useState(true);
   const [handleAdd, setHandleAdd] = useState(true)
   const fileInputRef = useRef(null);
+  const partcodeInputRef = useRef(null);
   const [fileInputKey, setFileInputKey] = useState(Date.now());
   const [showTable, setShowTable] = useState(false);
   const [poDetail, setPoDetail] = useState([]);
@@ -701,6 +702,7 @@ const Add_Po_Detail = () => {
           totalvalue: "",
           totalvalueeuro: "",
         }));
+        setTimeout(() => partcodeInputRef.current?.focus(), 0);
       } else {
         setErrorMessage(res.data.message);
         setShowErrorPopup(true);
@@ -1245,7 +1247,8 @@ onKeyDown={handleEnterKey}
                   error={Boolean(formErrors.partcode)}
                   helperText={formErrors.partcode}
                   size="small"
-                  onKeyDown={handleEnterKey} 
+                  inputRef={partcodeInputRef}
+                  onKeyDown={handleEnterKey}
                 />
               )}
             />

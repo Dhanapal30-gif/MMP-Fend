@@ -4,7 +4,8 @@ import "./CurnecyMaaster.css";
 import { TextField, MenuItem, Autocomplete, formControlLabelClasses, Select, FormControl, InputLabel } from '@mui/material';
 import { FaFileExcel } from "react-icons/fa";
 import DataTable from "react-data-table-component";
-import * as XLSX from "xlsx";
+import ExcelJS from "exceljs";
+import { saveAs } from "file-saver";
 import CustomDialog from "../../components/Com_Component/CustomDialog";
 import { ThemeProvider } from '@mui/material/styles';
 import TextFiledTheme from '../../components/Com_Component/TextFiledTheme';
@@ -211,26 +212,51 @@ const CurencyMaster = () => {
             })
     }
 
-    const exportToExcel = (searchText = "") => {
-        if (searchText && searchText.trim() !== "") {
-            if (!Array.isArray(filteredCurency) || filteredCurency.length === 0) {
-                console.warn("No data to export.");
-                return;
-            }
-            const sheet = XLSX.utils.json_to_sheet(filteredCurency);
-            const workbook = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(workbook, sheet, "Vendors");
-            XLSX.writeFile(workbook, "curencyMster.xlsx");
-        } else {
-            if (!Array.isArray(curencyMster) || curencyMster.length === 0) {
-                console.warn("No data to export.");
-                return;
-            }
-            const sheet = XLSX.utils.json_to_sheet(curencyMster);
-            const workbook = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(workbook, sheet, "Vendors");
-            XLSX.writeFile(workbook, "curencyMster.xlsx");
+    const formatDate = (value) => {
+        if (!value) return "";
+        const date = new Date(value);
+        return date.toLocaleDateString("en-GB", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric"
+        });
+    };
+
+    const exportToExcel = async (searchText = "") => {
+        const isSearch = searchText && searchText.trim() !== "";
+        const dataToExport = isSearch ? filteredCurency : curencyMster;
+        if (!Array.isArray(dataToExport) || dataToExport.length === 0) {
+            console.warn("No data to export.");
+            return;
         }
+
+        const workbook = new ExcelJS.Workbook();
+        const worksheet = workbook.addWorksheet("Currency");
+
+        // Same column names and order as the UI table
+        worksheet.columns = [
+            { header: "Currency Name", key: "currencyname", width: 20 },
+            { header: "Currency Value", key: "currencyvalue", width: 18 },
+            { header: "Effective Date", key: "effectivedate", width: 18 },
+            { header: "Created By", key: "createdby", width: 20 },
+            { header: "Created Date", key: "createddate", width: 18 },
+        ];
+
+        dataToExport.forEach(row => worksheet.addRow({
+            currencyname: row.currencyname ?? "",
+            currencyvalue: row.currencyvalue ?? "",
+            effectivedate: formatDate(row.effectivedate),
+            createdby: row.createdby ?? "",
+            createddate: formatDate(row.createddate),
+        }));
+
+        worksheet.getRow(1).eachCell(cell => {
+            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0000FF" } };
+            cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
+        });
+
+        const buffer = await workbook.xlsx.writeBuffer();
+        saveAs(new Blob([buffer], { type: "application/octet-stream" }), "curencyMster.xlsx");
     }
     const handleSelectAll = (e) => {
         if (e.target.checked) {
@@ -331,30 +357,19 @@ const CurencyMaster = () => {
         // },
         {
             name: "Effective Date",
-            selector: row => {
-                if (!row.effectivedate) return "";
-                const date = new Date(row.effectivedate);
-                return date.toLocaleDateString("en-GB", {
-                    day: "2-digit",
-                    month: "short",
-                    year: "numeric"
-                });
-            },
+            selector: row => formatDate(row.effectivedate),
             width: `${calculateColumnWidth(curencyMster, 'effectivedate')}px`
         },
-
         {
-            name: "Modified Date",
-            selector: row => {
-                if (!row.modifieddate) return "";
-                const date = new Date(row.modifieddate);
-                return date.toLocaleDateString("en-GB", {
-                    day: "2-digit",
-                    month: "short",
-                    year: "numeric"
-                });
-            },
-            width: `${calculateColumnWidth(curencyMster, 'modifieddate')}px`
+            name: "Created By",
+            selector: row => row.createdby,
+            wrap: true,
+            width: `${calculateColumnWidth(curencyMster, 'createdby')}px`
+        },
+        {
+            name: "Created Date",
+            selector: row => formatDate(row.createddate),
+            width: `${calculateColumnWidth(curencyMster, 'createddate')}px`
         }
 
     ]

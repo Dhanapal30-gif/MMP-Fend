@@ -5,10 +5,11 @@ import { downloadPTLCostValidation, getProductAndPartcode } from '../../Services
 import './UnitCom_CostDashboard.css';
 import LoadingOverlay from "../../components/Com_Component/LoadingOverlay";
 import {
-  Box, LayoutGrid, FileText, Truck, CreditCard, Wrench, ChartColumn,
+  Box, LayoutGrid, FileText, Truck, Database, Wrench, ChartColumn,
   CalendarDays, ChevronDown, Search, RotateCcw, Users, Download, LoaderCircle, ChartPie
 } from 'lucide-react';
 import MultiSelectDropdown from './MultiSelectDropdown';
+import nokiaLogo from '../../assets/Nokia-Logo.png';
 
 // normalise "" / "x" / ["x","y"] → string[]
 const toList = (v) => (Array.isArray(v) ? v : v ? [v] : []).filter(Boolean);
@@ -46,13 +47,36 @@ const CHART_MODES = [
 ];
 const isTotalVisible = mode => mode === "ALL" || mode === "TOT_AVG" || mode === "TOTAL";
 const isAvgVisible   = mode => mode === "ALL" || mode === "TOT_AVG" || mode === "AVG";
-// bar colours — shared by the chart datasets and the HTML legend above the chart
-const BAR_COLORS = { total: "#1D6BF3", avg: "#16A34A", qty: "#9B5CF0" };
+// bar colours (Nokia palette) — shared by the chart datasets and the HTML legend above the chart
+const BAR_COLORS = { total: "#0B44C8", avg: "#8DB8F0", qty: "#7C3AED" };
 // vertical bar gradients (top → bottom) — visual only
 const BAR_GRADIENTS = {
-  total: ["#3BB2F8", "#1D5FEA"],
-  avg:   ["#4ADE80", "#16A34A"],
-  qty:   ["#DCC6FB", "#A577EE"],
+  total: ["#2F6BEA", "#0B36A8"],
+  avg:   ["#C3DBF8", "#8DB8F0"],
+  qty:   ["#B79AF5", "#7C3AED"],
+};
+const BAR_HOVER = { total: "#0A3AB0", avg: "#7FAEEB", qty: "#6D28D9" };
+// value-label text colours; average labels sit on a lime pill
+const BAR_LABEL = { total: "#0B44C8", avg: "#26330A", qty: "#6D28D9" };
+const AVG_LABEL_BG = "#D4EC7E";
+
+// draws a bar value label (textBaseline "bottom" at y); optional rounded pill behind it
+const drawValueLabel = (ctx, text, x, y, color, bg) => {
+  if (bg) {
+    const size = parseInt((ctx.font.match(/(\d+)px/) || [])[1], 10) || 12;
+    const w = ctx.measureText(text).width + 10;
+    const h = size + 6;
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x - w / 2, y - h, w, h, h / 2);
+    else ctx.rect(x - w / 2, y - h, w, h);
+    ctx.fill();
+    ctx.fillStyle = color;
+    ctx.fillText(text, x, y - 3);
+    return;
+  }
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
 };
 // returns a scriptable backgroundColor that paints a vertical gradient over the chart area
 const barGradient = ([top, bottom]) => {
@@ -72,19 +96,22 @@ const barGradient = ([top, bottom]) => {
 };
 // chart title per dropdown option (ALL / TOT_AVG / TOTAL keep the default title)
 // const chartTitleFor  = mode => (mode === "AVG" ? "Monthly Average Cost" : "Monthly Total Cost");
-const chartTitleFor = mode => mode === "AVG" ? "Monthly Average Cost" : mode === "TOT_AVG"
-      ? "Monthly Total vs Average"  : "Monthly Total Cost";
+const chartTitleFor = mode => mode === "AVG" ? "Monthwise Average Cost" : mode === "TOT_AVG"
+      ? "Monthwise Total vs Average"  : "Monthwise Cost Consumption";
 // how many months fit in the chart viewport before horizontal scrolling kicks in
 const BAR_AXIS_PAD = 120;   // room for the left (€) + right (qty) axes
 const visibleMonthsFor = (w) => (w >= 1000 ? 8 : w >= 760 ? 6 : w >= 520 ? 4 : 3);
 
 // ── Product-wise Cost & Repair Analysis chart (separate from the monthly chart) ──
+const prodChartTitleFor = mode => mode === "TOT_AVG" ? "Product-wise Total vs Average Analysis"
+      : mode === "TOTAL" ? "Product-wise Total Cost Analysis"
+      : mode === "AVG"   ? "Product-wise Average Cost Analysis"
+      : "Product-wise Cost & Repair Analysis";
 const AVG_AXIS_PAD = 120;                      // room for the left (€) + right (qty) axes
 const productsVisibleFor = (w) => (w >= 1000 ? 12 : w >= 760 ? 8 : w >= 520 ? 6 : 4);  // max 12 per view
+// display only: cost shown with exactly two decimals (e.g. €152,929.21)
 const fmtAvgValue = (v) => {
   const n = Number(v) || 0;
-  if (Math.abs(n) >= 1_000_000) return "€" + (n / 1_000_000).toFixed(1) + "M";
-  if (Math.abs(n) >= 10_000)    return "€" + (n / 1000).toFixed(1) + "K";
   return "€" + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 };
 const shortProductName = (s, max = 14) => (s.length > max ? s.slice(0, max - 1) + "…" : s);
@@ -95,9 +122,18 @@ const MONTH_MAP = {
   "09":"P09 Sep","10":"P10 Oct","11":"P11 Nov","12":"P12 Dec"
 };
 
-const DONUT_COLORS = ["#1D6BF3","#F59E0B","#22C55E","#A855F7","#EF4444","#EC4899"];
-const PIE_COLORS   = ["#1D6BF3","#F59E0B","#22C55E","#A855F7"];
+// Nokia palette — colour stays bound to its category (index order of the data, before sorting)
+const DONUT_COLORS = ["#0B36A8","#8DB8F0","#2F6BEA","#B5D334","#7C3AED","#0A86A6"];
+//                    DTL        PTL        Total      Avg
+const PIE_COLORS   = ["#8DB8F0","#0B36A8","#2F6BEA","#B5D334"];
 const PIE_LABELS   = ["DTL cost","PTL cost","Total cost","Avg cost/unit"];
+// Consumption Contribution: categories always shown (ids = normalised API keys accepted for each)
+const REQUESTER_CATEGORIES = [
+  { ids: ["submodule"],              label: "Sub Module"  },
+  { ids: ["others", "other"],        label: "Others"      },
+  { ids: ["thermalgel", "thermal"],  label: "Thermal Gel" },
+  { ids: ["ptl"],                    label: "PTL"         },
+];
 
 // KPI card water wave: two identical periods (0–1200, 1200–2400) so translateX(-50%) loops seamlessly
 const LIQUID_WAVE_PATH =
@@ -141,22 +177,32 @@ const Funnel = ({ items }) => {
 // ];
 
 const METRICS_CFG = [
-  { key:"other", cls:"m5", label:"DTL Issuance Cost", hint:"Requester: Others",    icon:<Box size={20} strokeWidth={2} /> },
+  { key:"other", cls:"m5", label:"OGI & Thermal Gel Cost", hint:"Requester: Others",    icon:<Box size={20} strokeWidth={2} /> },
   { key:"sub",   cls:"m6", label:"Sub Module Cost",   hint:"Requester: Submodule", icon:<LayoutGrid size={20} strokeWidth={2} /> },
   { key:"dtl",   cls:"m1", label:"Total DTL Cost",    hint:"Direct line issuance", icon:<FileText size={20} strokeWidth={2} /> },
   { key:"ptl",   cls:"m2", label:"Total PTL Cost",    hint:"Parts moving PTL",     icon:<Truck size={20} strokeWidth={2} /> },
-  { key:"tot",   cls:"m3", label:"Total Cost",        hint:"DTL + PTL combined",   icon:<CreditCard size={20} strokeWidth={2} /> },
+  { key:"tot",   cls:"m3", label:"Total Cost",        hint:"DTL + PTL combined",   icon:<Database size={20} strokeWidth={2} /> },
   { key:"qty",   cls:"m7", label:"Repaired Qty",      hint:"Total repaired units", icon:<Wrench size={20} strokeWidth={2} /> },
   { key:"avg",   cls:"m4", label:"Avg Cost / Unit",   hint:"Per repaired unit",    icon:<ChartColumn size={20} strokeWidth={2} /> },
 ];
 
 function fmtFull(v) {
-  return "€" + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return "€" + (Number(v) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+// "2026-09" → "P09'26" — the year suffix comes from each record's own monthYear
 function periodLabel(my) {
-  const mm = my?.split("-")[1];
-  return MONTH_MAP[mm] || my;
+  const [yyyy, mm] = String(my ?? "").split("-");
+  const base = MONTH_MAP[mm];
+  if (!base) return my;
+  return /^\d{4}$/.test(yyyy) ? `${base}'${yyyy.slice(-2)}` : base;
+}
+
+// X-axis tick only: "2026-09" → "P09'2026" (period number + the record's own four-digit year)
+function periodAxisLabel(my) {
+  const [yyyy, mm] = String(my ?? "").split("-");
+  if (!/^\d{2}$/.test(mm ?? "") || !/^\d{4}$/.test(yyyy)) return periodLabel(my);
+  return `P${mm}'${yyyy}`;
 }
 
 // function computeAvgOfAverages(rows) {
@@ -457,7 +503,7 @@ const buildAvgChart = (rows) => {
             ctx.font = `700 ${size}px "Segoe UI", sans-serif`;
           }
           if (ctx.measureText(text).width > maxW) return;
-          ctx.fillText(text, bar.x, bar.y - 3);
+          drawValueLabel(ctx, text, bar.x, bar.y - 3, ds.labelColor || ds.backgroundColor, ds.labelBg);
         });
       });
       ctx.restore();
@@ -512,9 +558,9 @@ const buildAvgChart = (rows) => {
           label: "Total Cost (€)",
           data: rows.map(r => r.total),
           backgroundColor: barGradient(BAR_GRADIENTS.total),
-          hoverBackgroundColor: "#1A56D6",
-          labelColor: BAR_COLORS.total,
-          valueFormat: fmtCostShort,
+          hoverBackgroundColor: BAR_HOVER.total,
+          labelColor: BAR_LABEL.total,
+          valueFormat: fmtAvgValue,   // bar label: €x,xxx.xx (axis ticks keep fmtCostShort)
           yAxisID: "y",
           hidden: !isTotalVisible(prodModeRef.current),
           ...barStyle,
@@ -523,8 +569,9 @@ const buildAvgChart = (rows) => {
           label: "Average Cost / Unit (€)",
           data: rows.map(r => r.avg),
           backgroundColor: barGradient(BAR_GRADIENTS.avg),
-          hoverBackgroundColor: "#15803D",
-          labelColor: BAR_COLORS.avg,
+          hoverBackgroundColor: BAR_HOVER.avg,
+          labelBg: AVG_LABEL_BG,
+          labelColor: BAR_LABEL.avg,
           valueFormat: fmtAvgValue,
           yAxisID: "y",
           hidden: !isAvgVisible(prodModeRef.current),
@@ -534,8 +581,8 @@ const buildAvgChart = (rows) => {
           label: "Total Repaired Qty",
           data: rows.map(r => r.qty),
           backgroundColor: barGradient(BAR_GRADIENTS.qty),
-          hoverBackgroundColor: "#9461EA",
-          labelColor: "#8B3FE8",
+          hoverBackgroundColor: BAR_HOVER.qty,
+          labelColor: BAR_LABEL.qty,
           valueFormat: fmtQty,
           yAxisID: "y1",
           hidden: !prodShowQtyRef.current,
@@ -821,16 +868,14 @@ const buildBarChart = () => {
   const labels = data.map(r => periodLabel(r.monthYear));
 
   const COST_COLOR = BAR_COLORS.total;
-  const AVG_COLOR  = BAR_COLORS.avg;
   const QTY_COLOR  = BAR_COLORS.qty;
 
   const fmtAvg = v => "€" + Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+  // bar value label (display only): cost with exactly two decimals
   const shortCost = v => {
     const n = Number(v) || 0;
-    if (n >= 1_000_000) return "€" + (n / 1_000_000).toFixed(1) + "M";
-    if (n >= 1000)      return "€" + (n / 1000).toFixed(1) + "K";
-    return "€" + n.toFixed(0);
+    return "€" + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   };
 
   // Draws the value above each bar (no external plugin dependency).
@@ -864,7 +909,7 @@ const buildBarChart = () => {
             ctx.font = `700 ${size}px "Segoe UI", sans-serif`;
           }
           if (ctx.measureText(text).width > maxW) return;
-          ctx.fillText(text, bar.x, bar.y - 3);
+          drawValueLabel(ctx, text, bar.x, bar.y - 3, ds.labelColor || ds.backgroundColor, ds.labelBg);
         });
       });
       ctx.restore();
@@ -918,8 +963,8 @@ const buildBarChart = () => {
           label: "Total Cost (€)",
           data: data.map(r => r.totalCost || 0),
           backgroundColor: barGradient(BAR_GRADIENTS.total),
-          hoverBackgroundColor: "#1A56D6",
-          labelColor: COST_COLOR,
+          hoverBackgroundColor: BAR_HOVER.total,
+          labelColor: BAR_LABEL.total,
           borderRadius: 6,
           borderSkipped: false,
           categoryPercentage: 0.78,
@@ -934,8 +979,9 @@ const buildBarChart = () => {
           label: "Average Cost / Unit (€)",
           data: data.map(r => r.averageCostPerUnit || 0),
           backgroundColor: barGradient(BAR_GRADIENTS.avg),
-          hoverBackgroundColor: "#15803D",
-          labelColor: AVG_COLOR,
+          hoverBackgroundColor: BAR_HOVER.avg,
+          labelBg: AVG_LABEL_BG,
+          labelColor: BAR_LABEL.avg,
           borderRadius: 6,
           borderSkipped: false,
           categoryPercentage: 0.78,
@@ -950,8 +996,8 @@ const buildBarChart = () => {
           label: "Repaired Qty",
           data: data.map(r => r.totalrepairedQty || 0),
           backgroundColor: barGradient(BAR_GRADIENTS.qty),
-          hoverBackgroundColor: "#9461EA",
-          labelColor: "#8B3FE8",
+          hoverBackgroundColor: BAR_HOVER.qty,
+          labelColor: BAR_LABEL.qty,
           borderRadius: 6,
           borderSkipped: false,
           categoryPercentage: 0.78,
@@ -1066,7 +1112,8 @@ const buildBarChart = () => {
             maxRotation: 45,
             minRotation: 0,
             color: "#0F172A",
-            font: tickFont
+            font: tickFont,
+            callback: (value, index) => periodAxisLabel(data[index]?.monthYear)
           }
         },
 
@@ -1323,10 +1370,9 @@ const handleDownloadPTL = (downloadType, requesterType) => {
   const fromMonthYear = applied.fromMonthYear || "";
   const toMonthYear   = fromMonthYear ? (applied.toMonthYear || "") : "";   // never To without From
 
-  // single-value fields the download endpoint reads today (filled from the same applied filters)
+  // single values — used only for the downloaded file name (not sent in the payload)
   const productname  = productnames.length  === 1 ? productnames[0]  : "";
   const productgroup = productgroups.length === 1 ? productgroups[0] : "";
-  const monthYear    = fromMonthYear;          // "yyyy" (default year) or "yyyy-MM"
 
   setDownloadingPTL(true);
 
@@ -1336,10 +1382,6 @@ const handleDownloadPTL = (downloadType, requesterType) => {
     productgroups,
     ...(fromMonthYear ? { fromMonthYear } : {}),
     ...(toMonthYear ? { toMonthYear } : {}),
-    // single-value fields (existing download contract)
-    productname,
-    productgroup,
-    monthYear,
     search: null,
     downloadType: downloadType,
     // only DTL card downloads send requesterType; PTL payload stays unchanged
@@ -1517,13 +1559,16 @@ const handleToMonthChange = (value) => {
   return (
     <div className="ucd-wrap">
  <LoadingOverlay loading={loading} />
+      {/* Header band (title + filters) with the decorative blue stripes on the right */}
+      <div className="ucd-hero">
       {/* Top bar */}
       <div className="ucd-topbar">
         <div className="ucd-topbar-left">
           {/* <div className="ucd-title">Unit Component Cost Dashboard</div> */}
-          <div className="ucd-brand-icon" aria-hidden="true">
-            <ChartColumn size={28} strokeWidth={2.6} />
+          <div className="ucd-brand-logo-wrap">
+            <img className="ucd-brand-logo" src={nokiaLogo} alt="Nokia" />
           </div>
+          <span className="ucd-brand-divider" aria-hidden="true" />
           <div className="ucd-brand-text">
             <h1 className="ucd-page-title">Unit Component Cost Analysis</h1>
             <p className="ucd-page-sub">Cost Performance Overview &amp; Insights</p>
@@ -1681,6 +1726,7 @@ const handleToMonthChange = (value) => {
         </div>
         {monthError && <div className="ucd-filter-error" role="alert">{monthError}</div>}
       </div>
+      </div>{/* /ucd-hero */}
 
       {/* Metric cards */}
       {/* <div className="ucd-metrics">
@@ -1869,10 +1915,16 @@ const handleToMonthChange = (value) => {
               const vals = pieLegendData
                 ? [pieLegendData.dtl, pieLegendData.ptl, pieLegendData.total, pieLegendData.avg]
                 : [];
-              // Colour stays bound to its category; display order = highest value first.
-              // Funnel and legend both render from this one sorted list so they stay in sync.
+              // Colour stays bound to its category. "Total cost" is always the top segment;
+              // the remaining categories follow highest value first.
+              // Funnel and legend both render from this one ordered list so they stay in sync.
               const rows = PIE_LABELS.map((l, i) => ({ k: l, v: vals[i], color: PIE_COLORS[i] }));
-              if (pieLegendData) rows.sort((a, b) => (Number(b.v) || 0) - (Number(a.v) || 0));
+              const TOTAL_KEY = PIE_LABELS[2];
+              rows.sort((a, b) => {
+                if (a.k === TOTAL_KEY) return -1;
+                if (b.k === TOTAL_KEY) return 1;
+                return pieLegendData ? (Number(b.v) || 0) - (Number(a.v) || 0) : 0;
+              });
               return (
                 <>
                   {pieLegendData
@@ -1903,16 +1955,26 @@ const handleToMonthChange = (value) => {
           <div className="ucd-card-head ucd-card-band">
             <div className="ucd-band-title">
               <Users size={20} strokeWidth={2.6} aria-hidden="true" />
-              <div className="ucd-card-title">Requester Breakdown</div>
+              <div className="ucd-card-title">Consumption Contribution</div>
             </div>
             <span className="ucd-band-note">{drillMonth || "All months"}</span>
           </div>
           <div className="ucd-card-body">
-            {Object.keys(donutLegendData).length === 0
-              ? <p className="ucd-chart-empty" style={{ fontSize:12 }}>No breakdown data</p>
-              : (() => {
-                  const rows = Object.entries(donutLegendData).map(([k, v], i) => ({
-                    k, v,
+            {(() => {
+                  // Display only: the four requester categories are always listed. API keys are
+                  // matched case/spacing-insensitively; a category missing from the response is
+                  // appended with 0 (→ €0.00 / 0.0%). donutLegendData and its total are untouched.
+                  const normKey = key => String(key ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+                  const entries = Object.entries(donutLegendData).map(([key, v]) => {
+                    const cat = REQUESTER_CATEGORIES.find(c => c.ids.includes(normKey(key)));
+                    return [key, cat ? cat.label : key, v];
+                  });
+                  REQUESTER_CATEGORIES.forEach(c => {
+                    if (!entries.some(([key]) => c.ids.includes(normKey(key))))
+                      entries.push([c.ids[0], c.label, 0]);
+                  });
+                  const rows = entries.map(([id, k, v], i) => ({
+                    id, k, v,
                     pct: donutLegendTotal > 0 ? ((v / donutLegendTotal) * 100) : 0,
                     color: DONUT_COLORS[i % DONUT_COLORS.length],
                   }))
@@ -1922,12 +1984,12 @@ const handleToMonthChange = (value) => {
                   return (
                     <div className="ucd-bd-body">
                       <Funnel items={rows.map(r => ({
-                        key: r.k, color: r.color, text: `${r.pct.toFixed(1)}%`,
+                        key: r.id, color: r.color, text: `${r.pct.toFixed(1)}%`,
                         title: `${r.k}: ${fmtFull(r.v)} (${r.pct.toFixed(1)}%)`,
                       }))} />
                       <div className="ucd-bd-legend">
                         {rows.map(r => (
-                          <div key={r.k} className="ucd-bd-legend-row" title={`${r.k}: ${fmtFull(r.v)}`}>
+                          <div key={r.id} className="ucd-bd-legend-row" title={`${r.k}: ${fmtFull(r.v)}`}>
                             <span className="ucd-legend-dot" style={{ background: r.color }} />
                             <div className="ucd-bd-legend-text">
                               <span className="ucd-bd-legend-label">{r.k}</span>
@@ -1942,8 +2004,8 @@ const handleToMonthChange = (value) => {
                 })()
             }
             <div className="ucd-bd-foot">
-              <span>Total DTL</span>
-              <strong>{pieLegendData ? fmtFull(pieLegendData.dtl) : fmtFull(totalDTL)}</strong>
+              <span>Total Cost</span>
+              <strong>{pieLegendData ? fmtFull(pieLegendData.total) : fmtFull(totalCost)}</strong>
             </div>
           </div>
         </div>
@@ -1953,7 +2015,7 @@ const handleToMonthChange = (value) => {
           <div className="ucd-card-head ucd-card-band">
             <div className="ucd-band-title">
               <ChartColumn size={20} strokeWidth={2.6} aria-hidden="true" />
-              <div className="ucd-card-title">Product-wise Cost &amp; Repair Analysis</div>
+              <div className="ucd-card-title">{prodChartTitleFor(prodMode)}</div>
             </div>
             <div className="ucd-bar-controls">
               <div className="ucd-view-select-wrap">

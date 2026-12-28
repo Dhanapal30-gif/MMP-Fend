@@ -208,26 +208,51 @@ const UserDetail = () => {
 
     if (filteredData.length === 0) return;
 
-    const formattedData = filteredData.map(item => ({
-        userId: item.userId,
-        userName: item.userName,
-        emailAddress: item.emailAddress,
-        phoneNumber: item.phoneNumber,
-        userRole: item.userRole.join(", "),
-        requestType: item.requestType.join(", "),
-        productGroup: item.productGroup.join(", "),
-        requesterType: item.requesterType.join(", "),
-        productname: item.productname.join(", "),
-    }));
+    // Export columns: same names and order as the UI table (excluding User_Edit and Password)
+    const exportColumns = [
+        { header: "USERID", key: "userId" },
+        { header: "User Name", key: "userName" },
+        { header: "User Role", key: "userRole" },
+        { header: "Email Address", key: "emailAddress" },
+        { header: "Phone Number", key: "phoneNumber" },
+        { header: "Product Name", key: "productname" },
+        { header: "Product Group", key: "productGroup" },
+        { header: "Request Type", key: "requestType" },
+        { header: "Requester Type", key: "requesterType" },
+    ];
+
+    const toCellValue = (val) => {
+        if (val === null || val === undefined) return "";
+        if (Array.isArray(val)) return val.filter(v => v !== null && v !== undefined && v !== "").join(", ");
+        return val;
+    };
+
+    const formattedData = filteredData.map(item => {
+        const row = {};
+        exportColumns.forEach(({ key }) => {
+            row[key] = toCellValue(item[key]);
+        });
+        return row;
+    });
 
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet("UserList");
 
-    worksheet.columns = Object.keys(formattedData[0]).map(key => ({
-        header: key,
-        key: key,
+    worksheet.columns = exportColumns.map(({ header, key }) => ({
+        header,
+        key,
         width: 20
     }));
+
+    // Header row styling: blue background with bold white text
+    worksheet.getRow(1).eachCell(cell => {
+        cell.fill = {
+            type: "pattern",
+            pattern: "solid",
+            fgColor: { argb: "FF0000FF" }
+        };
+        cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
+    });
 
     formattedData.forEach(row => worksheet.addRow(row));
 

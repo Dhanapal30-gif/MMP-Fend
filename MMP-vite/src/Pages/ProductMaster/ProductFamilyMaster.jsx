@@ -354,9 +354,17 @@ const ProductFamilyMaster = () => {
           : "",
       width: `${calculateColumnWidth(productMaster, 'productEngineer')}`,
     },
-
     {
-      name: "Status", selector: row => row.recordstatus, width: "199px",
+      name: "Created By", selector: row => row.createdby, width: "149px",
+    },
+    {
+      name: "Created On", selector: row => row.createddate, width: "180px",
+    },
+    {
+      name: "Modified By", selector: row => row.modifiedby, width: "149px",
+    },
+    {
+      name: "Record Status", selector: row => row.recordstatus, width: "199px",
     },
   ];
 
@@ -872,8 +880,23 @@ const parsedData = rows.slice(1).map((row) => {
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet("ProductMaster");
 
-    worksheet.columns = Object.keys(formattedData[0]).map(key => ({ header: key, key, width: 20 }));
+    worksheet.columns = [
+        { header: "Product Name", key: "productname", width: 20 },
+        { header: "Product Group", key: "productgroup", width: 20 },
+        { header: "Product Family", key: "productfamily", width: 20 },
+        { header: "Line Lead", key: "lineLead", width: 20 },
+        { header: "Product Engineer", key: "productEngineer", width: 20 },
+        { header: "Created By", key: "createdby", width: 20 },
+        { header: "Created On", key: "createddate", width: 20 },
+        { header: "Modified By", key: "modifiedby", width: 20 },
+        { header: "Record Status", key: "recordstatus", width: 20 },
+    ];
     formattedData.forEach(row => worksheet.addRow(row));
+
+    worksheet.getRow(1).eachCell(cell => {
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0000FF" } };
+        cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
+    });
 
     const buffer = await workbook.xlsx.writeBuffer();
     saveAs(new Blob([buffer], { type: "application/octet-stream" }), "ProductMaster.xlsx");

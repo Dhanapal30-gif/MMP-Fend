@@ -43,3 +43,137 @@
     flex-wrap: wrap
         /* Space between rows */
 }
+
+/* ================= Role screen (Role.jsx) – scoped layout ================= */
+
+/* Form card: tighter vertical rhythm than the default 30px gap */
+.ComCssInput.RoleScreenInput {
+    gap: 16px;
+    box-sizing: border-box;
+}
+
+.RoleScreenHeader {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.RoleScreenHeader h5 {
+    margin: 0;
+}
+
+.RoleScreenSubTitle {
+    font-size: 13px;
+    font-weight: 600;
+    color: rgb(6, 132, 154);
+}
+
+/* Fields: role dropdown (1 part) + screen names (2 parts) */
+.RoleFieldGrid {
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) minmax(280px, 2fr);
+    gap: 20px;
+    align-items: start;
+    width: 100%;
+}
+
+/* Role creation shows a single text field */
+.RoleFieldGrid.RoleFieldGridSingle {
+    grid-template-columns: minmax(220px, 360px);
+}
+
+.RoleFieldGrid .MuiAutocomplete-root,
+.RoleFieldGrid .MuiTextField-root {
+    width: 100%;
+    min-width: 0;
+}
+
+/* Keep the multi-select from growing too tall when many screens are selected */
+.RoleFieldGrid .MuiAutocomplete-root .MuiAutocomplete-inputRoot {
+    max-height: 120px;
+    overflow-y: auto;
+}
+
+/* Action buttons: one aligned row, consistent size */
+.ComCssButton9.RoleActionRow {
+    margin-top: 0;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.ComCssButton9.RoleActionRow button {
+    margin-top: 0;
+    width: auto;
+    min-width: 80px;
+    height: 32px;
+    padding: 0 14px;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+.ComCssButton9.RoleActionRow button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+/* Table section */
+.ComCssTable.RoleTableSection {
+    box-sizing: border-box;
+    margin-top: 20px;
+}
+
+.RoleTableSection .ComCssTableName {
+    margin-bottom: 0;
+}
+
+.RoleTableToolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 10px 0 12px;
+}
+
+.RoleSearchBox {
+    position: relative;
+    display: inline-block;
+    width: 220px;
+    max-width: 100%;
+}
+
+@media (min-width: 1024px) and (max-width: 1440px) {
+    .ComCssButton9.RoleActionRow button {
+        height: 30px;
+        font-size: 13px;
+        min-width: 75px;
+    }
+}
+
+@media (max-width: 768px) {
+    .RoleFieldGrid,
+    .RoleFieldGrid.RoleFieldGridSingle {
+        grid-template-columns: 1fr;
+    }
+
+    .ComCssInput.RoleScreenInput,
+    .ComCssTable.RoleTableSection {
+        width: calc(100% - 20px);
+        margin-left: 10px;
+    }
+
+    .ComCssButton9.RoleActionRow {
+        justify-content: flex-start;
+    }
+
+    .ComCssButton9.RoleActionRow button {
+        flex: 1 1 0;
+    }
+
+    .RoleSearchBox {
+        width: 100%;
+    }
+}

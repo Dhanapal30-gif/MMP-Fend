@@ -1,0 +1,620 @@
+/* =========================================================
+   DTLTicketDashboard.css — Nokia light theme
+   Everything is scoped under .dtl-wrap so the shared dropdown /
+   dashboard classes used by other pages are untouched.
+   Font sizes are fixed px (no vw scaling, zoom or transforms).
+   ========================================================= */
+
+.dtl-wrap {
+  --nk-navy: #0B1A4A;
+  --nk-blue: #0B44C8;
+  --nk-bright: #1565E8;
+  --nk-line: #DCE4F2;
+  --dtl-pad: 20px;
+  --dtl-gap: 16px;
+  position: relative;
+  isolation: isolate;
+  /* fill the viewport under the app header (45px) */
+  min-height: calc(100vh - 45px);
+  min-height: calc(100dvh - 45px);
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+  padding: 12px var(--dtl-pad) 14px;
+  box-sizing: border-box;
+  overflow: clip;              /* decorative waves never add scrollbars */
+  background: linear-gradient(180deg, #EAF0FB 0%, #F1F5FC 45%, #F3F6FC 100%);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  color: var(--nk-navy);
+}
+.dtl-wrap *, .dtl-wrap *::before, .dtl-wrap *::after { box-sizing: border-box; }
+
+/* Nokia gradient waves — top-right ribbon (cyan · blue · purple) and bottom-right glow */
+.dtl-wrap::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  width: min(980px, 60%);
+  height: 240px;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 46% 78% at 96% 4%, rgba(176, 92, 240, 0.95), rgba(176, 92, 240, 0) 72%),
+    radial-gradient(ellipse 52% 70% at 74% -8%, rgba(37, 99, 235, 0.92), rgba(37, 99, 235, 0) 72%),
+    radial-gradient(ellipse 42% 58% at 48% -14%, rgba(96, 196, 250, 0.80), rgba(96, 196, 250, 0) 72%);
+}
+.dtl-wrap::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  right: -220px;
+  bottom: -200px;
+  width: min(820px, 60%);
+  height: 420px;
+  pointer-events: none;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, rgba(124, 92, 246, 0.26), rgba(79, 140, 247, 0.16) 55%, rgba(234, 240, 251, 0) 100%);
+}
+
+/* ---------- Header ---------- */
+.dtl-topbar {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+/* thin light ribbons across the gradient (the wave lines) */
+.dtl-topbar::before,
+.dtl-topbar::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 50%;
+  border-bottom: 2px solid rgba(255, 255, 255, 0.55);
+}
+.dtl-topbar::before {
+  top: -190px;
+  right: calc(var(--dtl-pad) * -1 - 120px);
+  width: min(900px, 62%);
+  height: 280px;
+  transform: rotate(-8deg);
+}
+.dtl-topbar::after {
+  top: -150px;
+  right: calc(var(--dtl-pad) * -1 - 60px);
+  width: min(760px, 52%);
+  height: 250px;
+  border-bottom-color: rgba(255, 255, 255, 0.35);
+  transform: rotate(-12deg);
+}
+.dtl-brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+/* the logo file has wide white padding: show only the wordmark */
+.dtl-brand-logo-wrap {
+  flex: 0 0 auto;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+.dtl-brand-logo {
+  display: block;
+  height: 80px;
+  width: auto;
+  margin: 0 -5px;
+  mix-blend-mode: multiply;
+}
+.dtl-brand-divider {
+  flex: 0 0 auto;
+  width: 2px;
+  height: 44px;
+  border-radius: 1px;
+  background: var(--nk-navy);
+  opacity: 0.85;
+}
+.dtl-brand-icon {
+  flex: 0 0 auto;
+  display: flex;
+  color: var(--nk-bright);
+}
+.dtl-brand-text { min-width: 0; }
+.dtl-page-title {
+  margin: 0;
+  font: 700 24px/1.15 'Segoe UI', system-ui, sans-serif;
+  color: var(--nk-navy);
+  letter-spacing: -0.3px;
+}
+.dtl-page-sub {
+  margin: 3px 0 0;
+  font: 500 14px/1.3 'Segoe UI', system-ui, sans-serif;
+  color: #1E293B;
+}
+.dtl-date-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 4px 14px rgba(11, 26, 74, 0.14);
+  color: var(--nk-navy);
+  font: 700 14px 'Segoe UI', sans-serif;
+  white-space: nowrap;
+}
+.dtl-date-pill svg { color: var(--nk-blue); flex: 0 0 auto; }
+
+/* ---------- Filter bar ---------- */
+.dtl-filter-bar {
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 20;                 /* dropdown menus overlay the cards */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin-bottom: 12px;
+}
+
+/* chip: icon · label / value · chevron */
+.dtl-fchip {
+  position: relative;
+  flex: 1 0 auto;              /* never narrower than its label → no truncation; wraps instead */
+  max-width: 212px;
+  min-width: 140px;
+  height: 46px;
+  background: #fff;
+  border: 1px solid var(--nk-line);
+  border-radius: 12px;
+  box-shadow: 0 3px 10px rgba(11, 26, 74, 0.07);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.dtl-fchip:hover { border-color: #B7CBEE; }
+.dtl-fchip:focus-within { border-color: #5F8FEA; box-shadow: 0 0 0 3px rgba(11, 68, 200, 0.12); }
+.dtl-fchip-icon {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  color: var(--nk-blue);
+  pointer-events: none;
+  z-index: 1;
+}
+.dtl-fchip-chev {
+  position: absolute;
+  right: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--nk-navy);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* the existing dropdown component fills the whole chip, so hovering anywhere opens it */
+.dtl-wrap .dtl-fchip .reworkerdropdown-container {
+  position: static;
+  height: 100%;
+  padding: 0 30px 0 44px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  cursor: pointer;
+  min-width: 0;
+}
+.dtl-wrap .dtl-fchip .reworkerdropdown-label,
+.dtl-wrap .dtl-fchip-label {
+  margin: 0;
+  color: var(--nk-navy);
+  font: 700 13px/1.2 'Segoe UI', sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: 0;
+}
+.dtl-wrap .dtl-fchip .selected-value,
+.dtl-wrap .dtl-fchip .reworkerdropdown-container:not(:has(.selected-value))::after {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: #475569;
+  font: 600 11.5px/1.3 'Segoe UI', sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dtl-wrap .dtl-fchip .selected-value { color: #0F172A; }
+/* placeholder text ("All …") while nothing is picked — text comes from the chip's --dtl-all */
+.dtl-wrap .dtl-fchip .reworkerdropdown-container:not(:has(.selected-value))::after {
+  content: var(--dtl-all, "All");
+}
+
+/* dropdown menu aligned to the chip */
+.dtl-wrap .dtl-fchip .reworkerdropdown-menu {
+  top: calc(100% - 2px);
+  left: 0;
+  min-width: 100%;
+  width: max(100%, 220px);
+  max-height: 260px;
+  padding: 4px 0;
+  border: 1px solid var(--nk-line);
+  border-radius: 12px;
+  box-shadow: 0 14px 30px rgba(11, 26, 74, 0.16);
+  z-index: 60;
+}
+.dtl-wrap .dtl-fchip .reworkerdropdown-search {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--nk-line);
+  font-size: 12.5px;
+  color: var(--nk-navy);
+}
+.dtl-wrap .dtl-fchip .dropdown-item {
+  padding: 7px 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #1E293B;
+  cursor: pointer;
+}
+.dtl-wrap .dtl-fchip .dropdown-item:hover { background: #EEF3FE; color: var(--nk-blue); }
+
+/* date chips */
+.dtl-fchip-date {
+  display: flex;
+  align-items: center;
+  padding: 0 12px 0 44px;
+}
+.dtl-fchip-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.dtl-date-input {
+  position: relative;
+  width: 100%;
+  height: 18px;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #475569;
+  font: 600 11.5px 'Segoe UI', sans-serif;
+  cursor: pointer;
+}
+/* whole field opens the native picker; the chip already shows a calendar icon */
+.dtl-date-input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* Apply / Reset */
+.dtl-filter-btns {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 0 0 auto;
+}
+.dtl-btn-apply,
+.dtl-btn-reset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 46px;
+  min-width: 108px;
+  padding: 0 20px;
+  border-radius: 12px;
+  font: 700 15px 'Segoe UI', sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: box-shadow 0.15s, background-color 0.15s, border-color 0.15s;
+}
+.dtl-btn-apply {
+  border: none;
+  color: #fff;
+  background: linear-gradient(180deg, #1E6FF2 0%, #0F55D6 100%);
+  box-shadow: 0 6px 16px rgba(21, 101, 232, 0.35);
+}
+.dtl-btn-apply:hover  { box-shadow: 0 8px 20px rgba(21, 101, 232, 0.45); }
+.dtl-btn-apply:active { box-shadow: 0 3px 8px rgba(21, 101, 232, 0.32); }
+.dtl-btn-reset {
+  background: #fff;
+  border: 1px solid var(--nk-line);
+  color: var(--nk-navy);
+  box-shadow: 0 3px 10px rgba(11, 26, 74, 0.07);
+}
+.dtl-btn-reset svg { color: var(--nk-blue); }
+.dtl-btn-reset:hover,
+.dtl-btn-reset.is-active { border-color: #B7CBEE; background: #F8FAFF; }
+
+/* ---------- Row 1: Monthly + Weekly ----------
+   Desktop: row 1 and the requester section share the height left under the
+   header/filters, so the dashboard fills the viewport with no blank band. */
+.dtl-row-charts {
+  flex: 1.15 1 0;
+  min-height: 232px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--dtl-gap);
+}
+
+.dtl-card {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid #E3EAF6;
+  border-radius: 14px;
+  box-shadow: 0 6px 20px rgba(11, 26, 74, 0.08);
+  overflow: hidden;
+}
+/* blue gradient band */
+.dtl-card-band {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 18px;
+  background: linear-gradient(90deg, #0A3FC2 0%, #1658E4 55%, #3F84F5 100%);
+  color: #fff;
+  font: 700 15px 'Segoe UI', sans-serif;
+  letter-spacing: 0.1px;
+}
+.dtl-card-band svg { flex: 0 0 auto; }
+.dtl-card-band span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dtl-card-body {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 16px 10px;
+}
+.dtl-legend {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin-bottom: 8px;
+  font: 600 12.5px 'Segoe UI', sans-serif;
+  color: var(--nk-navy);
+}
+.dtl-legend-item { display: inline-flex; align-items: center; gap: 8px; }
+.dtl-legend-item i {
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+  display: inline-block;
+}
+/* chart area takes whatever height the card has; Chart.js resizes to it */
+.dtl-chart-box {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 140px;
+  overflow: hidden;
+}
+
+/* weekly chart: horizontal scroll with a fixed (sticky) Y-axis column.
+   Plot width = visible width × max(weeks, 17) / 17 → 17 week groups fill the card,
+   more weeks scroll at the same bar width; 17 or fewer → no scrollbar. */
+.dtl-xscroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  container-type: inline-size;
+  overscroll-behavior-x: contain;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: #8FB0EE transparent;
+}
+.dtl-xscroll::-webkit-scrollbar { height: 8px; }
+.dtl-xscroll::-webkit-scrollbar-track { background: transparent; }
+.dtl-xscroll::-webkit-scrollbar-thumb { background: #8FB0EE; border-radius: 8px; }
+.dtl-xscroll::-webkit-scrollbar-thumb:hover { background: #3F84F5; }
+.dtl-xscroll-track {
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+  height: 100%;
+}
+.dtl-xscroll-axis {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  flex: 0 0 var(--dtl-axis-w);
+  width: var(--dtl-axis-w);
+  height: 100%;
+  background: #fff;            /* bars scroll underneath the axis */
+}
+.dtl-xscroll-plot {
+  position: relative;
+  flex: 0 0 auto;
+  height: 100%;
+  width: calc((100cqw - var(--dtl-axis-w)) * max(var(--dtl-weeks), var(--dtl-weeks-visible)) / var(--dtl-weeks-visible));
+}
+
+/* ---------- Requester Type section ---------- */
+.dtl-req {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--dtl-gap);
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #E3EAF6;
+  border-radius: 14px;
+  box-shadow: 0 6px 20px rgba(11, 26, 74, 0.08);
+  overflow: clip;              /* not a scroll container → section grows with extra rows of cards */
+}
+.dtl-req-band {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 42px;
+  padding: 0 18px;
+  background: linear-gradient(90deg, #2563EB 0%, #5B5CF0 45%, #8B3FE8 100%);
+  color: #fff;
+  font: 700 15px 'Segoe UI', sans-serif;
+  letter-spacing: 0.1px;
+}
+.dtl-req-band svg { flex: 0 0 auto; }
+.dtl-req-band span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* four equal cards per row; more requester types wrap onto further rows */
+.dtl-req-grid {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: minmax(206px, 1fr);
+  gap: var(--dtl-gap);
+  padding: 14px;
+}
+
+.dtl-rcard {
+  --dtl-wave-a: #A24DE6;
+  --dtl-wave-b: #C58AF8;
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 14px 12px;
+  background: linear-gradient(180deg, #F6F3FF 0%, #FFFFFF 38%);
+  border: 1px solid #E2E6F7;
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(11, 26, 74, 0.07);
+  overflow: hidden;
+  cursor: pointer;
+  transition: box-shadow 0.15s, border-color 0.15s;
+}
+.dtl-rcard:hover { border-color: #C9D3F2; box-shadow: 0 8px 22px rgba(11, 26, 74, 0.12); }
+/* decorative gradient wave in the top-right corner */
+.dtl-rcard::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -60px;
+  right: -40px;
+  width: 62%;
+  height: 120px;
+  pointer-events: none;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 70% 30%, var(--dtl-wave-a) 0%, var(--dtl-wave-b) 40%, rgba(255, 255, 255, 0) 72%);
+  opacity: 0.55;
+}
+.dtl-rcard::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -70px;
+  right: -10px;
+  width: 70%;
+  height: 120px;
+  pointer-events: none;
+  border-radius: 50%;
+  border-bottom: 2px solid rgba(255, 255, 255, 0.75);
+  transform: rotate(-8deg);
+}
+.dtl-rcard-t1 { --dtl-wave-a: #0AA2DE; --dtl-wave-b: #5FE0F7; background: linear-gradient(180deg, #EFFAFE 0%, #FFFFFF 38%); }
+.dtl-rcard-t2 { --dtl-wave-a: #2563EB; --dtl-wave-b: #7AA7F7; background: linear-gradient(180deg, #F0F5FE 0%, #FFFFFF 38%); }
+.dtl-rcard-t3 { --dtl-wave-a: #7C5CF6; --dtl-wave-b: #B9A6FA; }
+
+.dtl-rcard-title {
+  flex: 0 0 auto;
+  margin: 0 0 2px;
+  text-align: center;
+  font: 700 15px/1.25 'Segoe UI', sans-serif;
+  color: var(--nk-navy);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dtl-rcard-chart {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 92px;
+  overflow: hidden;
+}
+/* bottom summary panel */
+.dtl-rcard-sum {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #F3F6FC 0%, #EEF2FA 100%);
+  border: 1px solid #E6EBF6;
+}
+.dtl-rcard-sum > div { min-width: 0; text-align: center; }
+.dtl-rcard-sum span {
+  display: block;
+  font: 600 11.5px/1.25 'Segoe UI', sans-serif;
+  color: var(--nk-navy);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dtl-rcard-sum strong {
+  display: block;
+  font: 800 18px/1.25 'Segoe UI', sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- Responsive ---------- */
+/* below 1100px the requester cards wrap into two rows: switch from
+   "fill the viewport" to natural height with fixed, screen-sized cards */
+@media (max-width: 1100px) {
+  .dtl-row-charts,
+  .dtl-req { flex: 0 0 auto; min-height: 0; }
+  .dtl-row-charts { grid-template-rows: auto; }
+  .dtl-row-charts .dtl-card { height: 330px; }
+  .dtl-req-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 250px; }
+}
+@media (max-width: 900px) {
+  .dtl-row-charts { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .dtl-wrap { --dtl-pad: 12px; --dtl-gap: 12px; }
+  .dtl-brand { gap: 10px; }
+  .dtl-brand-logo-wrap { height: 22px; }
+  .dtl-brand-logo { height: 58px; margin: 0 -4px; }
+  .dtl-brand-divider { height: 34px; }
+  .dtl-brand-icon svg { width: 26px; height: 26px; }
+  .dtl-page-title { font-size: 18px; }
+  .dtl-page-sub { font-size: 12px; }
+  .dtl-date-pill { height: 36px; font-size: 13px; }
+  .dtl-fchip { flex: 1 1 calc(50% - 6px); max-width: none; min-width: 0; }
+  .dtl-filter-btns { flex: 1 1 100%; }
+  .dtl-filter-btns > button { flex: 1 1 0; min-width: 0; }
+  .dtl-req-grid { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+}

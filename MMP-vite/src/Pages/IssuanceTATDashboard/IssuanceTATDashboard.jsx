@@ -11,256 +11,194 @@ import ChartDataLabels from 'chartjs-plugin-datalabels';
 
 ChartJS.register(BarElement, ArcElement, CategoryScale, LinearScale, Tooltip, Legend, ChartDataLabels);
 
-/* ─── palette ─────────────────────────────────────────────── */
+// ---- UI only: Nokia redesign (icons, logo, page styles, chart colours) ----
+import {
+  Layers, CalendarDays, Calendar, Box, ChevronDown, RotateCcw, Tag,
+  UsersRound, FileCheck, Clock
+} from 'lucide-react';
+import nokiaLogo from '../../assets/Nokia-Logo.png';
+import './IssuanceTATDashboard.css';
+
+/* ─── palette (Nokia) ─────────────────────────────────────── */
 const C = {
-  a1: '#7c3aed', a1Light: 'rgba(124,58,237,0.12)', a1Glow: 'rgba(124,58,237,0.45)',
-  a2: '#f97316', a2Light: 'rgba(249,115,22,0.12)',  a2Glow: 'rgba(249,115,22,0.45)',
-  st: '#06b6d4', stLight: 'rgba(6,182,212,0.12)',   stGlow: 'rgba(6,182,212,0.45)',
-  oa: '#db2777', oaLight: 'rgba(219,39,119,0.12)',  oaGlow: 'rgba(219,39,119,0.45)',
-  bg: '#0f0c29',
-  card: 'rgba(255,255,255,0.04)',
-  border: 'rgba(255,255,255,0.10)',
-  text: '#f1f5f9',
-  muted: 'rgba(255,255,255,0.45)',
+  a1: '#7B2FE0', a1Light: 'rgba(123,47,224,0.12)', a1Glow: 'rgba(123,47,224,0.45)',
+  a2: '#1565E8', a2Light: 'rgba(21,101,232,0.12)', a2Glow: 'rgba(21,101,232,0.45)',
+  st: '#06B6D4', stLight: 'rgba(6,182,212,0.12)',  stGlow: 'rgba(6,182,212,0.45)',
+  oa: '#0B3FC4', oaLight: 'rgba(11,63,196,0.12)',  oaGlow: 'rgba(11,63,196,0.45)',
+  bg: '#EAF0FB',
+  card: '#FFFFFF',
+  border: '#E2E8F5',
+  text: '#0B1A4A',
+  muted: '#475569',
 };
 
-/* ─── shared styles ────────────────────────────────────────── */
-const S = {
-  wrap: {
-    minHeight: '100vh',
-    // background: `linear-gradient(135deg, #19134b 0%, #1a0533 50%, #0f0c29 100%)`,
-   background: '#ffffff',
-    padding: '20px',
-    fontFamily: "'Segoe UI', sans-serif",
-  },
+/* bar gradients per card: [left / dark, right / light] */
+const GRAD = {
+  a1: ['#7B2FE0', '#A65CF5'],
+  a2: ['#1565E8', '#3A93FF'],
+  st: ['#06B6D4', '#3FDDF0'],
+  oa: ['#0A3AB8', '#1D5BE6'],
+};
 
-  /* header bar */
-header: {
-  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-  flexShrink: 0,
-},
+// horizontal (left → right) gradient for the bars
+const hGradient = ([dark, light]) => (context) => {
+  const { ctx, chartArea } = context.chart;
+  if (!chartArea) return dark;
+  const g = ctx.createLinearGradient(chartArea.left, 0, chartArea.right, 0);
+  g.addColorStop(0, dark);
+  g.addColorStop(1, light);
+  return g;
+};
 
-  headerLeft: { display: 'flex', alignItems: 'center', gap: 12 },
-  headerDot: {
-    width: 10, height: 10, borderRadius: '50%',
-    // background: 'linear-gradient(135deg,#7c3aed,#db2777)',
-      background: 'linear-gradient(135deg,#0ea5e9,#7c3aed)',
-    boxShadow: '0 0 12px rgba(124,58,237,0.8)',
-  },
-  // headerTitle: { color: C.text, fontSize: 16, fontWeight: 700, margin: 0 },
-  // headerSub:   { color: C.muted, fontSize: 11, margin: 0 },
+/* ─── axis / value label sizing (UI only) ──────────────────────
+   Product-group names are always shown in full. The y-axis width is set to the
+   widest name actually drawn; a name wider than AXIS_LABEL_SHARE of the chart
+   is wrapped onto two lines (at a space / "-" / "/" / "_"), so on narrow cards
+   long names wrap instead of being clipped or squeezing the bars. */
+const AXIS_FONT       = { size: 12, weight: '500', family: "'Segoe UI', sans-serif" };
+const AXIS_FONT_CSS   = "500 12px 'Segoe UI', sans-serif";
+const VALUE_FONT_CSS  = "600 12px 'Segoe UI', sans-serif";
+const AXIS_TICK_PAD   = 8;     // gap between the name and its bar
+const AXIS_LABEL_SHARE = 0.38; // max share of the chart width for one line of a name
 
+let measureCtx = null;
+const textWidth = (text, font) => {
+  if (!measureCtx) measureCtx = document.createElement('canvas').getContext('2d');
+  measureCtx.font = font;
+  return measureCtx.measureText(String(text ?? '')).width;
+};
 
-
- headerTitle: { color: '#ffffff', fontSize: 16, fontWeight: 700, margin: 0 },
-headerSub:   { color: 'rgba(255,255,255,0.75)', fontSize: 11, margin: 0 },
-  
-
-  /* filter group */
-  filterGroup: { display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
-  filterLabel: {
-  fontSize: 12, color: '#462dea', fontWeight: 700,
-  display: 'block', marginBottom: 2,
-  fontFamily: "'Segoe UI', sans-serif",
-},
- filterWrap: { display: 'flex', flexDirection: 'column' },
-  input: {
-  padding: '5px 8px', borderRadius: 6,
-  border: '1px solid #E2E8F0',
-  background: '#F8FAFC', color: '#334155',
-  fontSize: 12, fontWeight: 600, outline: 'none',
-  fontFamily: "'Segoe UI', sans-serif",
-  colorScheme: 'light',
-},
-
-// FIND and REPLACE S.btnClear:
-btnClear: {
-  padding: '6px 12px', borderRadius: 7,
-  background: '#e62c22', color: '#fff',
-  border: '1px solid #E2E8F0',
-  fontSize: 12, fontWeight: 700, cursor: 'pointer',
-  fontFamily: "'Segoe UI', sans-serif", whiteSpace: 'nowrap',
-},
-
-  /* chart grid */
-  grid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-    gap: 16,
-  },
-
-  /* 3‑D card */
-  // card: (accent) => ({
-  //   background: `linear-gradient(145deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.02) 100%)`,
-  //   backdropFilter: 'blur(16px)',
-  //   border: `1px solid ${accent}55`,
-  //   borderRadius: 18,
-  //   padding: '16px 18px',
-  //   boxShadow: `0 8px 32px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.08), 0 0 0 1px ${accent}22`,
-  //   transform: 'perspective(800px) rotateX(0.8deg)',
-  //   transition: 'transform .25s, box-shadow .25s',
-  //   position: 'relative',
-  // }),
-  
-
-  card: (accent) => ({
-  background: '#ffffff',
-  border: `1px solid ${accent}55`,
-  borderRadius: 18,
-  padding: '16px 18px',
-  boxShadow: `0 4px 20px rgba(0,0,0,0.08), 0 0 0 1px ${accent}22`,
-
-  transition: 'transform .25s, box-shadow .25s',
-  position: 'relative',
-   overflow: 'hidden',
-}),
-
-  // ✅ Use clipPath instead of overflow hidden for glow effect
-cardGlow: (accent) => ({
-  position: 'absolute', top: -30, right: -30,
-  width: 100, height: 100, borderRadius: '50%',
-  background: accent, filter: 'blur(40px)', opacity: 0.10,
-  pointerEvents: 'none',
-  zIndex: 0,
-}),
-  cardHeader: { display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 },
-  iconBox: (bg, border) => ({
-    width: 38, height: 38, borderRadius: 10,
-    background: bg, border: `1px solid ${border}`,
-    display: 'flex', alignItems: 'center', justifyContent: 'center',
-    boxShadow: `0 4px 12px ${border}`,
-    flexShrink: 0,
-  }),
-  // cardTitle: { color: C.text, fontSize: 13, fontWeight: 700, margin: 0 },
-  cardTitle: { color: '#0f172a', fontSize: 12, fontWeight: 700, margin: 0 },
-  cardSub:   (color) => ({ color, fontSize: 11, margin: 0 }),
-  liveDot: (color) => ({
-    marginLeft: 'auto', width: 8, height: 8, borderRadius: '50%',
-    background: color, boxShadow: `0 0 10px ${color}`,
-  }),
-
-  /* scrollable chart area */
-  scroll: (color) => ({
-    overflowY: 'auto', maxHeight: 280,
-    scrollbarWidth: 'thin', scrollbarColor: `${color} transparent`,
-  }),
+// one line if it fits, otherwise the most balanced two-line split
+const wrapAxisLabel = (label, maxWidth) => {
+  const text = String(label ?? '');
+  if (textWidth(text, AXIS_FONT_CSS) <= maxWidth) return text;
+  const parts = text.split(/(?<=[\s/_-])/).filter(Boolean);
+  if (parts.length < 2) return text;            // one word: shown whole, the axis widens to fit
+  let best = text;
+  let bestWidth = Infinity;
+  for (let i = 1; i < parts.length; i++) {
+    const l1 = parts.slice(0, i).join('').trim();
+    const l2 = parts.slice(i).join('').trim();
+    const w  = Math.max(textWidth(l1, AXIS_FONT_CSS), textWidth(l2, AXIS_FONT_CSS));
+    if (w < bestWidth) { bestWidth = w; best = [l1, l2]; }
+  }
+  return best;
 };
 
 /* ─── chart option factory ─────────────────────────────────── */
-const makeOptions = (color, sortedData, tatKey, onClickFn, chartData) => ({
-  indexAxis: 'y',
-  responsive: true,
-  maintainAspectRatio: false,
-  onClick: (evt, els) => onClickFn(evt, els, chartData),
-  animation: { duration: 600, easing: 'easeOutQuart' },
-  plugins: {
-    legend: { display: false },
-    tooltip: {
-      backgroundColor: '#1e1235',
-      titleColor: '#e2d9f3',
-      bodyColor: '#c4b5fd',
-      borderColor: color,
-      borderWidth: 1,
-      padding: 10,
-      cornerRadius: 8,
-      callbacks: { label: ctx => ` ${sortedData[ctx.dataIndex][tatKey]}` },
-    },
-    datalabels: {
-      // color: 'rgba(255,255,255,0.75)',
-      // anchor: 'end', align: 'end', offset: 4,
-      // font: { size: 10 },
-      color: '#334155',   // ← was 'rgba(255,255,255,0.75)'
-  display: true,      // ← add this to guarantee always-visible
-  anchor: 'end', align: 'end', offset: 4,
-  font: { size: 10 },
-      formatter: (_, ctx) => {
-        const item = sortedData[ctx.dataIndex];
-        return `${item.componentUsage}  |  ${item[tatKey]}`;
+const makeOptions = (color, sortedData, tatKey, onClickFn, chartData) => {
+  // room on the right of the bars for the "usage | HH:mm:ss" value labels (measured, not estimated)
+  const valueLabelWidth = sortedData.reduce(
+    (m, item) => Math.max(m, textWidth(`${item.componentUsage}  |  ${item[tatKey]}`, VALUE_FONT_CSS)), 0
+  );
+
+  return {
+    indexAxis: 'y',
+    responsive: true,
+    maintainAspectRatio: false,
+    onClick: (evt, els) => onClickFn(evt, els, chartData),
+    animation: { duration: 600, easing: 'easeOutQuart' },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#0B1A4A',
+        titleColor: '#FFFFFF',
+        bodyColor: '#DCE4F2',
+        borderColor: color,
+        borderWidth: 1,
+        padding: 10,
+        cornerRadius: 8,
+        titleFont: { weight: '700', size: 12 },
+        bodyFont: { weight: '600', size: 12 },
+        callbacks: { label: ctx => ` ${sortedData[ctx.dataIndex][tatKey]}` },
       },
-      clip: false,
+      datalabels: {
+        color: '#0B1A4A',
+        display: true,
+        anchor: 'end', align: 'end', offset: 6,
+        font: { size: 12, weight: '600', family: "'Segoe UI', sans-serif" },
+        formatter: (_, ctx) => {
+          const item = sortedData[ctx.dataIndex];
+          return `${item.componentUsage}  |  ${item[tatKey]}`;
+        },
+        clip: false,
+      },
     },
-  },
-  scales: {
-    x: { display: false, grid: { display: false } },
-    y: {
-  grid: { display: false },
-  ticks: { color: '#334155', font: { size: 11 } },
-},
-  },
-  layout: { padding: { right: 130 } },
-});
+    scales: {
+      x: { display: false, grid: { display: false } },
+      y: {
+        grid: { display: false, drawTicks: false },
+        border: { display: false },
+        // axis width = widest name line actually drawn (Chart.js would otherwise cap it
+        // at half the plot width and clip long names on the left)
+        afterFit: (scale) => {
+          const widest = scale.ticks.reduce((m, t) => {
+            const lines = Array.isArray(t.label) ? t.label : [t.label];
+            return Math.max(m, ...lines.map(l => textWidth(l, AXIS_FONT_CSS)));
+          }, 0);
+          scale.width = Math.ceil(widest) + AXIS_TICK_PAD + 4;
+        },
+        ticks: {
+          color: '#1E293B',
+          font: AXIS_FONT,
+          padding: AXIS_TICK_PAD,
+          autoSkip: false,             // every product group keeps its name
+          callback: function (value) {
+            return wrapAxisLabel(this.getLabelForValue(value), this.chart.width * AXIS_LABEL_SHARE);
+          },
+        },
+      },
+    },
+    layout: { padding: { top: 4, bottom: 4, left: 2, right: Math.ceil(valueLabelWidth) + 6 + 10 } },
+  };
+};
 
 /* ─── single chart card component ─────────────────────────── */
-const TATCard = ({ title, accent, icon, sorted, tatKey, chartData, onBarClick }) => {
+const TATCard = ({ title, tone, accent, icon, sorted, tatKey, chartData, onBarClick }) => {
   const options = makeOptions(accent, sorted, tatKey, onBarClick, chartData);
   const barH    = Math.max(sorted.length * 40, 160);
 
-  return (
-    <div style={S.card(accent)}
-      onMouseEnter={e => {
-        e.currentTarget.style.transform = 'perspective(800px) rotateX(0deg) translateY(-3px)';
-        e.currentTarget.style.boxShadow = `0 16px 48px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.1), 0 0 0 1px ${accent}44`;
-      }}
-      onMouseLeave={e => {
-        e.currentTarget.style.transform = 'perspective(800px) rotateX(0.8deg)';
-        e.currentTarget.style.boxShadow = `0 8px 32px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.08), 0 0 0 1px ${accent}22`;
-      }}
-    >
-      {/* glow blob */}
-      <div style={S.cardGlow(accent)} />
+  // presentation only: same labels / values, Nokia gradient bars with a fixed bar height
+  const styledData = {
+    ...chartData,
+    datasets: chartData.datasets.map(ds => ({
+      ...ds,
+      backgroundColor: hGradient(GRAD[tone]),
+      hoverBackgroundColor: GRAD[tone][0],
+      borderRadius: 5,
+      barThickness: 20,
+      maxBarThickness: 20,
+    })),
+  };
 
-      {/* card header */}
-      <div style={S.cardHeader}>
-        <div style={S.iconBox(`${accent}20`, `${accent}50`)}>
-          {icon}
+  return (
+    <section className={`itd-card itd-card-${tone}`}>
+      <header className="itd-card-head">
+        <span className="itd-card-icon" aria-hidden="true">{icon}</span>
+        <div className="itd-card-titles">
+          <h2 className="itd-card-title">{title}</h2>
+          <p className="itd-card-sub">{sorted.length} Product Groups</p>
         </div>
-        <div>
-          <p style={S.cardTitle}>{title}</p>
-          <p style={S.cardSub(accent)}>⏱ {sorted.length} product groups</p>
-        </div>
-        <div style={S.liveDot(accent)} />
-      </div>
+      </header>
 
       {/* scrollable bar chart */}
-      <div style={S.scroll(accent)}>
-        <div style={{ position: 'relative', height: barH, minHeight: 160 }}>
-          <Bar
-            data={chartData}
-            options={options}
-          />
+      <div className="itd-scroll">
+        <div className="itd-chart" style={{ height: barH }}>
+          <Bar data={styledData} options={options} />
         </div>
       </div>
-    </div>
+    </section>
   );
 };
 
-/* ─── icons ────────────────────────────────────────────────── */
-const IconA1 = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-    <circle cx="10" cy="7" r="4" stroke="#a78bfa" strokeWidth="1.8"/>
-    <path d="M2 20c0-4 3.6-7 8-7" stroke="#a78bfa" strokeWidth="1.8" strokeLinecap="round"/>
-    <path d="M15 14l2 2 4-4" stroke="#a78bfa" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-  </svg>
-);
-const IconA2 = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-    <circle cx="8"  cy="7" r="3.5" stroke="#fb923c" strokeWidth="1.8"/>
-    <circle cx="16" cy="7" r="3.5" stroke="#fb923c" strokeWidth="1.8" strokeDasharray="2 1.2"/>
-    <path d="M1 20c0-3.5 3-6 7-6s7 2.5 7 6" stroke="#fb923c" strokeWidth="1.8" strokeLinecap="round"/>
-    <path d="M18 13c2 .8 4 2.5 4 5"          stroke="#fb923c" strokeWidth="1.8" strokeLinecap="round"/>
-  </svg>
-);
-const IconStore = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-    <path d="M3 9l9-6 9 6v11a1 1 0 01-1 1H4a1 1 0 01-1-1V9z" stroke="#22d3ee" strokeWidth="1.8"/>
-    <rect x="9" y="13" width="6" height="7" rx="1"            stroke="#22d3ee" strokeWidth="1.8"/>
-  </svg>
-);
-const IconOverall = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-    <circle cx="12" cy="12" r="9"   stroke="#f472b6" strokeWidth="1.8"/>
-    <path d="M12 7v5l3 3"           stroke="#f472b6" strokeWidth="1.8" strokeLinecap="round"/>
-  </svg>
+// filter chip: icon · (existing dropdown component) · chevron.
+// allText is shown under the label while the dropdown has no selection.
+const ItdFilterChip = ({ icon: Icon, allText, children }) => (
+  <div className="itd-fchip" style={{ '--itd-all': JSON.stringify(String(allText || 'All')) }}>
+    <span className="itd-fchip-icon"><Icon size={20} strokeWidth={2.2} /></span>
+    {children}
+    <ChevronDown className="itd-fchip-chev" size={17} strokeWidth={2.4} />
+  </div>
 );
 
 /* ─── main component ────────────────────────────────────────── */
@@ -351,119 +289,101 @@ const IssuanceTATDashboard = () => {
   const dataOA    = mkData(sortedOA,    'overallTAT',     C.oa);
 const [productFamily, setProductFamily] = useState('');
   return (
-    <div style={S.wrap}>
+    <div className="itd-wrap">
 
-      {/* ── Header ── */}
-     {/* ── Header row ── */}
-<div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', flexShrink:0, marginBottom:8 }}>
-  <div>
-    <h1 style={{ margin:0, fontSize:20, fontWeight:'bolder', color:'rgb(9,146,156)', letterSpacing:-0.5, fontFamily:'Segoe UI, sans-serif' }}>
-      Issuance TAT Dashboard
-    </h1>
-    <p style={{ margin:'1px 0 0', fontSize:9, color:'#2a413d', fontWeight:600, fontFamily:'Segoe UI, sans-serif' }}>
-      {loading ? 'Loading…' : `${recevingReportDetail.length} product groups • live`}
-    </p>
-  </div>
-  <span style={{ fontSize:10, color:'#64748B', fontWeight:700, background:'#fff', padding:'4px 10px', borderRadius:16, border:'1px solid #E2E8F0', fontFamily:'Segoe UI, sans-serif' }}>
-    {new Date().toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' })}
-  </span>
-</div>
+      {/* ---------- Header: Nokia logo · divider · icon · title / subtitle · date ---------- */}
+      <div className="itd-topbar">
+        <div className="itd-brand">
+          <div className="itd-brand-logo-wrap">
+            <img className="itd-brand-logo" src={nokiaLogo} alt="Nokia" />
+          </div>
+          <span className="itd-brand-divider" aria-hidden="true" />
+          <span className="itd-brand-icon" aria-hidden="true">
+            <Layers size={26} strokeWidth={2.2} />
+          </span>
+          <div className="itd-brand-text">
+            <h1 className="itd-page-title">Issuance TAT Dashboard</h1>
+            <p className="itd-page-sub">Turnaround Time Performance &amp; Insights</p>
+          </div>
+        </div>
+        <div className="itd-top-right">
+          <span className={`itd-status${loading ? ' is-loading' : ''}`}>
+            <i aria-hidden="true" />
+            {loading ? 'Loading…' : `${recevingReportDetail.length} product groups • live`}
+          </span>
+          <span className="itd-date-pill">
+            <CalendarDays size={18} strokeWidth={2.2} />
+            {new Date().toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' })}
+          </span>
+        </div>
+      </div>
 
-{/* ── Filter bar ── */}
-<div style={{ background:'#088579', borderRadius:10, border:'1px solid #a5c7f4', boxShadow:'0 1px 4px rgba(0,0,0,0.05)', padding:'9px 12px', marginBottom:12 }}>
-  <div style={{ display:'flex', alignItems:'flex-end', gap:12, flexWrap:'wrap' }} key={resetKey}>
+      {/* ---------- Filter bar (existing filters + handlers, restyled as chips) ---------- */}
+      <div className="itd-filter-bar" key={resetKey}>
 
-    <div style={{ display:'flex', flexDirection:'column' }}>
-      {/* <label style={{ fontSize:12, color:'#462dea', fontWeight:700, display:'block', marginBottom:2, fontFamily:'Segoe UI, sans-serif' }}>Product Group</label> */}
-      {/* <IssuanceTATDashTexrFiled
-        label="Product Group"
-        options={productDetail}
-        onChange={(v) => {
-          const u = { ...formData, productgroup: v };
-          setFormData(u); fetchFilterResultWith(u); setClearButton(true);
-        }}
-      /> */}
-      {/* <IssuanceTATDashTexrFiled
-  label="Product Group"
-  options={productDetail}
-  onChange={(v) => {
-    const u = { ...formData, productgroup: v };
-    setFormData(u);
-    fetchFilterResultWith(u);
-    setClearButton(true);
+        <ItdFilterChip icon={Box} allText={formData.productgroup || 'All Product Groups'}>
+          <IssuanceTATDashTexrFiled
+            label="Product Group"
+            options={[...new Set(productDetail.map(item => item[1]))]}
+            onChange={(v) => {
+              const u = { ...formData, productgroup: v };
+              setFormData(u);
+              fetchFilterResultWith(u);
+              setClearButton(true);
 
-    // ── auto-set family: productDetail[i] = [productname, productgroup, productfamily]
-    const match = productDetail.find(item => item[1] === v);
-    setProductFamily(match ? match[2] : '');
-  }}
-/> */}
+              const match = productDetail.find(item => item[1] === v);
+              setProductFamily(match ? match[2] : '');
+            }}
+          />
+        </ItdFilterChip>
 
-<IssuanceTATDashTexrFiled
-  label="Product Group"
-  options={[...new Set(productDetail.map(item => item[1]))]}
-  onChange={(v) => {
-    const u = { ...formData, productgroup: v };
-    setFormData(u);
-    fetchFilterResultWith(u);
-    setClearButton(true);
+        {/* Start Date */}
+        <div className="itd-fchip itd-fchip-date">
+          <span className="itd-fchip-icon"><Calendar size={20} strokeWidth={2.2} /></span>
+          <div className="itd-fchip-body">
+            <label className="itd-fchip-label">Start Date</label>
+            <input type="date" className="itd-date-input" value={formData.startDate} max={formData.endDate || ''}
+              onChange={e => { const u={...formData,startDate:e.target.value}; setFormData(u); fetchFilterResultWith(u); setClearButton(true); }}
+            />
+          </div>
+          <ChevronDown className="itd-fchip-chev" size={17} strokeWidth={2.4} />
+        </div>
 
-    const match = productDetail.find(item => item[1] === v);
-    setProductFamily(match ? match[2] : '');
-  }}
-/>
+        {/* End Date */}
+        <div className="itd-fchip itd-fchip-date">
+          <span className="itd-fchip-icon"><Calendar size={20} strokeWidth={2.2} /></span>
+          <div className="itd-fchip-body">
+            <label className="itd-fchip-label">End Date</label>
+            <input type="date" className="itd-date-input" value={formData.endDate} min={formData.startDate || ''}
+              onChange={e => { const u={...formData,endDate:e.target.value}; setFormData(u); fetchFilterResultWith(u); setClearButton(true); }}
+            />
+          </div>
+          <ChevronDown className="itd-fchip-chev" size={17} strokeWidth={2.4} />
+        </div>
 
-{productFamily && (
-    <span style={{
-      marginTop: 4,
-      display: 'inline-flex', alignItems: 'center', gap: 4,
-      fontSize: 10, fontWeight: 700,
-      color: '#fff',
-      background: 'rgba(255,255,255,0.18)',
-      border: '1px solid rgba(255,255,255,0.35)',
-      borderRadius: 20,
-      padding: '2px 8px',
-      fontFamily: 'Segoe UI, sans-serif',
-      whiteSpace: 'nowrap',
-      letterSpacing: 0.3,
-    }}>
-      🏷 {productFamily}
-    </span>
-  )}
-    </div>
+        <div className="itd-filter-btns">
+          {/* filters apply automatically on change; Reset → existing formClear handler (previously the "Clear" button) */}
+          <button type="button" className={`itd-btn-reset${clearButton ? ' is-active' : ''}`} onClick={formClear}>
+            <RotateCcw size={17} strokeWidth={2.4} /> Reset
+          </button>
+        </div>
 
-    <div style={{ display:'flex', flexDirection:'column' }}>
-      <label style={{ fontSize:12, color:'white', fontWeight:700, display:'block', marginBottom:2, fontFamily:'Segoe UI, sans-serif' }}>Start Date</label>
-      <input type="date" value={formData.startDate} max={formData.endDate || ''}
-        style={{ padding:'5px 8px', borderRadius:6, border:'1px solid #E2E8F0', background:'#F8FAFC', color:'#334155', fontSize:12, fontWeight:600, outline:'none' }}
-        onChange={e => { const u={...formData,startDate:e.target.value}; setFormData(u); fetchFilterResultWith(u); setClearButton(true); }}
-      />
-    </div>
+        {productFamily && (
+          <span className="itd-family" title={productFamily}>
+            <Tag size={13} strokeWidth={2.4} />
+            <span>{productFamily}</span>
+          </span>
+        )}
+      </div>
 
-    <div style={{ display:'flex', flexDirection:'column' }}>
-      <label style={{ fontSize:12, color:'white', fontWeight:700, display:'block', marginBottom:2, fontFamily:'Segoe UI, sans-serif' }}>End Date</label>
-      <input type="date" value={formData.endDate} min={formData.startDate || ''}
-        style={{ padding:'5px 8px', borderRadius:6, border:'1px solid #E2E8F0', background:'#F8FAFC', color:'#334155', fontSize:12, fontWeight:600, outline:'none' }}
-        onChange={e => { const u={...formData,endDate:e.target.value}; setFormData(u); fetchFilterResultWith(u); setClearButton(true); }}
-      />
-    </div>
-
-    {clearButton && (
-      <button onClick={formClear}
-        style={{ padding:'6px 12px', borderRadius:7, background:'#e62c22', color:'#fff', border:'1px solid #E2E8F0', fontSize:12, fontWeight:700, cursor:'pointer', fontFamily:'Segoe UI, sans-serif' }}>
-        ✕ Clear
-      </button>
-    )}
-
-  </div>
-</div>
-
-      {/* ── 4 chart cards ── */}
-      <div style={S.grid}>
+      {/* ---------- 4 TAT chart cards ---------- */}
+      <div className="itd-grid">
 
         <TATCard
           title="Approver 1 TAT"
+          tone="a1"
           accent={C.a1}
-          icon={<IconA1 />}
+          icon={<UsersRound size={24} strokeWidth={2.1} />}
           sorted={sorted1}
           tatKey="approver_1_TAT"
           chartData={data1}
@@ -472,8 +392,9 @@ const [productFamily, setProductFamily] = useState('');
 
         <TATCard
           title="Approver 2 TAT"
+          tone="a2"
           accent={C.a2}
-          icon={<IconA2 />}
+          icon={<FileCheck size={24} strokeWidth={2.1} />}
           sorted={sorted2}
           tatKey="approver_2_TAT"
           chartData={data2}
@@ -482,8 +403,9 @@ const [productFamily, setProductFamily] = useState('');
 
         <TATCard
           title="Store TAT"
+          tone="st"
           accent={C.st}
-          icon={<IconStore />}
+          icon={<Box size={24} strokeWidth={2.1} />}
           sorted={sortedStore}
           tatKey="storeTAT"
           chartData={dataStore}
@@ -492,8 +414,9 @@ const [productFamily, setProductFamily] = useState('');
 
         <TATCard
           title="Overall TAT"
+          tone="oa"
           accent={C.oa}
-          icon={<IconOverall />}
+          icon={<Clock size={24} strokeWidth={2.1} />}
           sorted={sortedOA}
           tatKey="overallTAT"
           chartData={dataOA}

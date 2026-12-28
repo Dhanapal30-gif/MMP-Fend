@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react'
 import './VendorMaster.css'
 //import * as XLSX from "xlsx";
 import * as XLSX from "xlsx";
+import ExcelJS from "exceljs";
+import { saveAs } from "file-saver";
 
 import { TextField, MenuItem, Autocomplete, formControlLabelClasses, Select, FormControl, InputLabel } from '@mui/material';
 import { FaFileExcel } from "react-icons/fa";
@@ -535,28 +537,37 @@ const VeendorMaster = () => {
         }
     }
 
-    const exportToExcel = (searchText = "") => {
-        if (searchText && searchText.trim() !== "") {
-            if (!Array.isArray(vendorMaster) || filteredVendors.length === 0) {
-                // console.warn("No data to export.");
-                return;
-            }
-            const sheet = XLSX.utils.json_to_sheet(filteredVendors);
-            const workbook = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(workbook, sheet, "Vendors");
-            XLSX.writeFile(workbook, "VendorMaster.xlsx");
-
-        } else {
-            if (!Array.isArray(vendorMaster) || vendorMaster.length === 0) {
-                // console.warn("No data to export.");
-                return;
-            }
-            const sheet = XLSX.utils.json_to_sheet(vendorMaster);
-            const workbook = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(workbook, sheet, "Vendors");
-            XLSX.writeFile(workbook, "VendorMaster.xlsx");
+    const exportToExcel = async (searchText = "") => {
+        const isSearch = searchText && searchText.trim() !== "";
+        const dataToExport = isSearch ? filteredVendors : vendorMaster;
+        if (!Array.isArray(vendorMaster) || dataToExport.length === 0) {
+            // console.warn("No data to export.");
+            return;
         }
 
+        const workbook = new ExcelJS.Workbook();
+        const worksheet = workbook.addWorksheet("Vendors");
+
+        // Same column names and order as the UI table
+        worksheet.columns = [
+            { header: "Vendor Code", key: "vendorCode", width: 20 },
+            { header: "Vendor Name", key: "vendorName", width: 30 },
+            { header: "Country", key: "country", width: 20 },
+        ];
+
+        dataToExport.forEach(v => worksheet.addRow({
+            vendorCode: v.vendorCode ?? "",
+            vendorName: v.vendorName ?? "",
+            country: v.country ?? "",
+        }));
+
+        worksheet.getRow(1).eachCell(cell => {
+            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0000FF" } };
+            cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
+        });
+
+        const buffer = await workbook.xlsx.writeBuffer();
+        saveAs(new Blob([buffer], { type: "application/octet-stream" }), "VendorMaster.xlsx");
     };
     return (
         <div className='COMCssContainer'>
