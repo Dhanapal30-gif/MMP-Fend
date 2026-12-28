@@ -1,280 +1,265 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { getHomeCard } from '../../Services/Services';
+import * as XLSX from 'xlsx';
+
+// ---- UI only: Nokia redesign (icons + page styles) ----
 import {
-  Chart as ChartJS, BarElement, CategoryScale, LinearScale,
-  Tooltip, Legend, ArcElement
-} from 'chart.js';
-import { Bar } from 'react-chartjs-2';
-import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
-import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
-import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined';
-import UploadOutlinedIcon from '@mui/icons-material/UploadOutlined';
-
-import ChartDataLabels from 'chartjs-plugin-datalabels';
-
-ChartJS.register(BarElement, ArcElement, CategoryScale, LinearScale, Tooltip, Legend, ChartDataLabels);
-
+  House, CalendarDays, Boxes, TriangleAlert, Download, Upload, List,
+} from 'lucide-react';
 import './HomeComponent.css';
+
+/* Open-box illustration for the empty state (colour comes from the card theme) */
+const EmptyBox = ({ dark, light, id }) => (
+  <svg className="hm-empty-art" viewBox="0 0 120 112" aria-hidden="true">
+    <defs>
+      <linearGradient id={`${id}-l`} x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor={light} stopOpacity="0.55" />
+        <stop offset="1" stopColor={dark} stopOpacity="0.85" />
+      </linearGradient>
+      <linearGradient id={`${id}-r`} x1="1" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor={light} stopOpacity="0.35" />
+        <stop offset="1" stopColor={dark} stopOpacity="0.65" />
+      </linearGradient>
+    </defs>
+    <g stroke={dark} strokeWidth="3" strokeLinecap="round">
+      <line x1="60" y1="6" x2="60" y2="20" />
+      <line x1="36" y1="16" x2="44" y2="26" />
+      <line x1="84" y1="16" x2="76" y2="26" />
+    </g>
+    <g stroke={dark} strokeWidth="2.2" strokeLinejoin="round">
+      {/* inside of the box */}
+      <polygon points="22,54 60,38 98,54 60,70" fill={light} fillOpacity="0.25" />
+      {/* back flaps */}
+      <polygon points="22,54 60,38 50,28 12,44" fill={`url(#${id}-r)`} />
+      <polygon points="60,38 98,54 108,44 70,28" fill={`url(#${id}-l)`} />
+      {/* body */}
+      <polygon points="22,54 60,70 60,106 22,90" fill={`url(#${id}-l)`} />
+      <polygon points="60,70 98,54 98,90 60,106" fill={`url(#${id}-r)`} />
+      {/* front flaps */}
+      <polygon points="22,54 60,70 50,80 12,64" fill={light} fillOpacity="0.6" />
+      <polygon points="60,70 98,54 108,64 70,80" fill={light} fillOpacity="0.45" />
+    </g>
+  </svg>
+);
 
 const HomeComponent = () => {
 
   const [totalSummary,      setTotalSummary]      = useState({ totalStockCount: 0, totalStockValue: 0 });
-  const [partcodeList,      setPartcodeList]      = useState([]);
   const [outOfStockList,    setOutOfStockList]    = useState([]);
   const [todayReceivedList, setTodayReceivedList] = useState([]);
   const [todayIssuedList,   setTodayIssuedList]   = useState([]);
-  const [loading,           setLoading]           = useState(false);
-  const [showOutOfStock,    setShowOutOfStock]    = useState(false);
-  const [showTodayReceived, setShowTodayReceived] = useState(false);
-  const [showTodayIssued,   setShowTodayIssued]   = useState(false);
-  const [partcodeSearch,    setPartcodeSearch]    = useState('');
-
-  const filteredPartcodeList = partcodeSearch.trim() === ''
-    ? partcodeList.slice(0, 20)
-    : partcodeList.filter(item =>
-        item.partcode.toLowerCase().includes(partcodeSearch.toLowerCase())
-      );
+  // true from the first render, so the empty state is shown only after the API has answered
+  const [loading,           setLoading]           = useState(true);
+  const [loadError,         setLoadError]         = useState(false);
 
   const fetchHomeCardData = () => {
     setLoading(true);
+    setLoadError(false);
     getHomeCard()
       .then((response) => {
         const data = response.data.data;
         setTotalSummary(data.totalSummary || { totalStockCount: 0, totalStockValue: 0 });
-        const sorted = (data.partcodeList || [])
-          .filter(item => Number(item.totalValue) > 0)
-          .sort((a, b) => Number(b.totalValue) - Number(a.totalValue));
-        setPartcodeList(sorted);
         setOutOfStockList((data.outOfStockList || []).filter(Boolean));
         setTodayReceivedList(data.todayReceivedList || []);
         setTodayIssuedList(data.todayIssuedList || []);
       })
-      .catch((error) => console.error("Error fetching home card data:", error))
+      .catch((error) => {
+        console.error("Error fetching home card data:", error);
+        setLoadError(true);
+      })
       .finally(() => setLoading(false));
   };
 
+  // single call on load: it returns the KPI values and all three lists
   useEffect(() => { fetchHomeCardData(); }, []);
 
-  /* ── Reusable popup renderer ── */
-  const renderPopup = (show, onClose, title, subtitle, list, badgeStyle, isObjectList = false) => {
-    if (!show) return null;
-    return (
-      <div className="popup-overlay" onClick={onClose}>
-        <div className="popup-box" onClick={(e) => e.stopPropagation()}>
+  const today = useMemo(() => new Date(), []);
+  const todayLabel = today.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 
-          <div className="popup-header">
-            <div>
-              <strong className="popup-title">{title}</strong>
-              <p className="popup-subtitle">{subtitle}</p>
-            </div>
-            <button className="popup-close" onClick={onClose}>×</button>
-          </div>
-
-          <div className="popup-list">
-            {list.length === 0 ? (
-              <p className="popup-empty">No data available</p>
-            ) : (
-              list.map((item, index) => (
-                <div key={index} className="popup-list-item">
-                  <span className="popup-badge" style={badgeStyle}>
-                    {index + 1}
-                  </span>
-                  {isObjectList
-                    ? <span>{item.partcode}{item.technology ? ` — ${item.technology}` : ''}</span>
-                    : <span>{item}</span>
-                  }
-                </div>
-              ))
-            )}
-          </div>
-
-        </div>
-      </div>
-    );
+  /* ── Export a list to Excel ── */
+  const exportToExcel = (rows, sheetName, fileName) => {
+    if (!rows.length) return;
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, sheetName);
+    XLSX.writeFile(wb, `${fileName}_${today.toISOString().slice(0, 10)}.xlsx`);
   };
 
-  /* ── Ticker scroller ── */
-  const renderTicker = (list) => {
-    if (list.length === 0) return null;
-    return (
-      <div className="ticker-wrap">
-        <div className="ticker-inner">
-          {[...list, ...list].map((item, index) => (
-            <span key={index}>
-              {typeof item === 'string' ? item : item.partcode}
-            </span>
-          ))}
-        </div>
+  const exportOutOfStock = () => exportToExcel(
+    outOfStockList.map((item, i) => ({ 'S.No': i + 1, 'Partcode & Description': item })),
+    'Out Of Stock', 'Out_Of_Stock_Partcodes'
+  );
+  const exportReceived = () => exportToExcel(
+    todayReceivedList.map((item, i) => ({ 'S.No': i + 1, Partcode: item.partcode, Technology: item.technology || '' })),
+    'Received', 'Last_7_Days_Received_Partcodes'
+  );
+  const exportIssued = () => exportToExcel(
+    todayIssuedList.map((item, i) => ({ 'S.No': i + 1, Partcode: item })),
+    'Issued', 'Today_Issued_Partcodes'
+  );
+
+  /* ── Table card renderer (shown by default — no KPI click needed) ── */
+  const renderTableCard = ({ theme, icon: Icon, title, columns, list, renderCells, onExport, emptyText, art }) => (
+    <section className={`hm-tcard hm-tcard--${theme}`}>
+      <header className="hm-tcard-head">
+        <Icon className="hm-tcard-icon" size={22} strokeWidth={2.2} aria-hidden="true" />
+        <h2 className="hm-tcard-title">{title}</h2>
+        <button
+          type="button"
+          className="hm-export-btn"
+          onClick={onExport}
+          disabled={loading || list.length === 0}
+          title={list.length === 0 ? 'No records to export' : 'Export to Excel'}
+        >
+          <Download size={15} strokeWidth={2.4} aria-hidden="true" />
+          Export
+        </button>
+      </header>
+
+      <div className="hm-tcard-body">
+        {loading ? (
+          <div className="hm-state">
+            <span className="hm-spinner" aria-hidden="true" />
+            <span className="hm-state-sub">Loading…</span>
+          </div>
+        ) : loadError ? (
+          <div className="hm-state">
+            <strong className="hm-state-title">Unable to load data</strong>
+            <button type="button" className="hm-retry-btn" onClick={fetchHomeCardData}>Retry</button>
+          </div>
+        ) : list.length === 0 ? (
+          <div className="hm-state hm-state--empty">
+            <EmptyBox {...art} />
+            <strong className="hm-state-title">No data available</strong>
+            <span className="hm-state-sub">{emptyText}</span>
+          </div>
+        ) : (
+          <div className="hm-table-scroll">
+            <table className="hm-table">
+              <thead>
+                <tr>
+                  <th className="hm-col-sno">#</th>
+                  {columns.map((c) => <th key={c}>{c}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {list.map((item, index) => (
+                  <tr key={index}>
+                    <td className="hm-col-sno"><span className="hm-sno">{index + 1}</span></td>
+                    {renderCells(item)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
-    );
-  };
+    </section>
+  );
+
+  const kpiValue = (v) => (loading ? '—' : v);
 
   return (
-    <div className="home-container">
+    <div className="hm-wrap">
 
-      {/* ── Total Summary Card ── */}
-      <div className="stat-box stat-box--summary stat-box--split">
-        {/* <div className="stat-box-icon">
-          <Inventory2OutlinedIcon />
-        </div> */}
-        <div>
-          <h6>Total Stock Partcode</h6>
-          <p>{Number(totalSummary.totalStockCount).toLocaleString('en-IN')}</p>
-        </div>
-        <div className="stat-box--split-right">
-          <h6>Total Stock Value</h6>
-          <p>€ {Number(totalSummary.totalStockValue).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-        </div>
-      </div>
-
-      {/* ── Out Of Stock Card ── */}
-      <div className="stat-box stat-box--out-of-stock stat-box--clickable" onClick={() => setShowOutOfStock(true)}>
-        <div className="stat-box-icon">
-          <WarningAmberOutlinedIcon />
-        </div>
-        <h6>Out Of Stock Parts</h6>
-        <p>{outOfStockList.length}</p>
-        <small className="stat-hint">Click to view list</small>
-      </div>
-
-      {/* ── Today Received Card ── */}
-      <div className="stat-box stat-box--received stat-box--clickable" onClick={() => setShowTodayReceived(true)}>
-        <div className="stat-box-icon">
-          <DownloadOutlinedIcon />
-        </div>
-        <h6>Received Parts : {todayReceivedList.length}</h6>
-        {renderTicker(todayReceivedList)}
-        <small className="stat-hint">Click to view list</small>
-      </div>
-
-      {/* ── Today Issued Card ── */}
-      <div className="stat-box stat-box--issued stat-box--clickable" onClick={() => setShowTodayIssued(true)}>
-        <div className="stat-box-icon">
-          <UploadOutlinedIcon />
-        </div>
-        <h6>Issued Parts : {todayIssuedList.length}</h6>
-        {renderTicker(todayIssuedList)}
-        <small className="stat-hint">Click to view list</small>
-      </div>
-
-      {/* ── Second Row: 3 boxes ── */}
-      <div className="homedashFlexbox">
-
-        {/* Box 1 — Partcode wise bar chart */}
-        <div>
-          <h6 style={{ marginBottom: 8, color: '#0d0c0c', fontSize: 13, width: '100%' }}>
-            Partcode wise Stock Value — Highest First
-          </h6>
-          <input
-            type="text"
-            placeholder="Search partcode..."
-            value={partcodeSearch}
-            onChange={(e) => setPartcodeSearch(e.target.value)}
-            className="chart-search-input"
-          />
-          <div style={{ width: '100%', overflowY: 'auto', maxHeight: '320px' }}>
-            <div style={{ width: '100%', height: `${filteredPartcodeList.length * 45}px`, minHeight: '200px' }}>
-              <Bar
-                data={{
-                  labels: filteredPartcodeList.map(item => item.partcode),
-                  datasets: [{
-                    label: 'Stock Value (€)',
-                    data: filteredPartcodeList.map(item => Number(item.totalValue).toFixed(2)),
-                    backgroundColor: filteredPartcodeList.map((_, i) =>
-                      i === 0 ? 'rgba(16, 26, 222, 0.85)' :
-                      i === 1 ? 'rgba(9, 132, 170, 0.85)' :
-                      i === 2 ? 'rgba(73, 179, 12, 0.85)' :
-                      i === 3 ? 'rgba(243, 232, 24, 0.85)':
-                                'rgba(183, 27, 235, 0.75)'
-                    ),
-                    borderRadius: 5,
-                    borderSkipped: false,
-                    barThickness: 13,
-                  }],
-                }}
-                options={{
-                  indexAxis: 'y',
-                  responsive: true,
-                  maintainAspectRatio: false,
-                  layout: { padding: { right: 130 } },
-                  plugins: {
-                    legend: { display: false },
-                    tooltip: {
-                      callbacks: {
-                        label: (ctx) => ` € ${Number(ctx.raw).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
-                      },
-                    },
-                    datalabels: {
-                      anchor: 'end', align: 'end', clip: false,
-                      font: { size: 10, weight: 'bold' },
-                      color: '#0c0c0c',
-                      formatter: (value) =>
-                        `€ ${Number(value).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
-                    },
-                  },
-                  scales: {
-                    x: {
-                      beginAtZero: true,
-                      ticks: {
-                        font: { size: 10 }, color: '#0f0e0e',
-                        callback: (value) => `€ ${Number(value).toLocaleString('en-IN')}`,
-                      },
-                      grid: { color: 'rgba(255,255,255,0.05)' },
-                    },
-                    y: {
-                      ticks: { font: { size: 10 }, color: '#0c0b0b' },
-                      grid: { display: false },
-                    },
-                  },
-                }}
-              />
-            </div>
+      {/* ---------- Header: home icon · divider · title / subtitle · date ---------- */}
+      <div className="hm-topbar">
+        <div className="hm-brand">
+          <span className="hm-brand-icon" aria-hidden="true">
+            <House size={26} strokeWidth={2.2} />
+          </span>
+          <span className="hm-brand-divider" aria-hidden="true" />
+          <div className="hm-brand-text">
+            <h1 className="hm-page-title">MMP Home Dashboard</h1>
+            <p className="hm-page-sub">Inventory Overview &amp; Quick Insights</p>
           </div>
-          {filteredPartcodeList.length === 0 && (
-            <p style={{ color: '#0a0909', fontSize: 12, textAlign: 'center', marginTop: 20 }}>
-              No partcode found
-            </p>
-          )}
         </div>
-
-        {/* Box 2 — empty */}
-        {/* <div></div> */}
-
-        {/* Box 3 — empty */}
-        {/* <div></div> */}
-
+        <span className="hm-date-pill">
+          <CalendarDays size={18} strokeWidth={2.2} />
+          {todayLabel}
+        </span>
       </div>
 
-      {/* ── Popups ── */}
-      {renderPopup(
-        showOutOfStock,
-        () => setShowOutOfStock(false),
-        'Out Of Stock Partcodes',
-        `${outOfStockList.length} partcodes with zero qty`,
-        outOfStockList,
-        { background: '#fee2e2', color: '#b91c1c' },
-        false
-      )}
+      {/* ---------- KPI cards ---------- */}
+      <div className="hm-kpis">
+        <div className="hm-kpi hm-kpi--blue">
+          <span className="hm-kpi-icon"><Boxes size={30} strokeWidth={1.9} /></span>
+          <div className="hm-kpi-text">
+            <span className="hm-kpi-label">Total Stock Partcode</span>
+            <span className="hm-kpi-value">
+              {kpiValue(Number(totalSummary.totalStockCount).toLocaleString('en-IN'))}
+            </span>
+          </div>
+        </div>
 
-      {renderPopup(
-        showTodayReceived,
-        () => setShowTodayReceived(false),
-        'Last 7-Days Received Partcodes',
-        `${todayReceivedList.length} partcodes received`,
-        todayReceivedList,
-        { background: '#dcfce7', color: '#15803d' },
-        true   // ← objects {partcode, technology}
-      )}
+        <div className="hm-kpi hm-kpi--teal">
+          <span className="hm-kpi-icon"><TriangleAlert size={30} strokeWidth={1.9} /></span>
+          <div className="hm-kpi-text">
+            <span className="hm-kpi-label">Out Of Stock Parts</span>
+            <span className="hm-kpi-value">{kpiValue(outOfStockList.length.toLocaleString('en-IN'))}</span>
+          </div>
+        </div>
 
-      {renderPopup(
-        showTodayIssued,
-        () => setShowTodayIssued(false),
-        'Today Issued Partcodes',
-        `${todayIssuedList.length} partcodes issued today`,
-        todayIssuedList,
-        { background: '#fef9c3', color: '#854d0e' },
-        false
-      )}
+        <div className="hm-kpi hm-kpi--orange">
+          <span className="hm-kpi-icon"><Download size={30} strokeWidth={1.9} /></span>
+          <div className="hm-kpi-text">
+            <span className="hm-kpi-label">Received Parts</span>
+            <span className="hm-kpi-value">{kpiValue(todayReceivedList.length.toLocaleString('en-IN'))}</span>
+          </div>
+        </div>
+
+        <div className="hm-kpi hm-kpi--purple">
+          <span className="hm-kpi-icon"><Upload size={30} strokeWidth={1.9} /></span>
+          <div className="hm-kpi-text">
+            <span className="hm-kpi-label">Issued Parts</span>
+            <span className="hm-kpi-value">{kpiValue(todayIssuedList.length.toLocaleString('en-IN'))}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* ---------- Tables: visible by default ---------- */}
+      <div className="hm-tables">
+        {renderTableCard({
+          theme: 'blue',
+          icon: List,
+          title: loading ? 'Out Of Stock Partcodes' : `Out Of Stock Partcodes (${outOfStockList.length})`,
+          columns: ['Partcode & Description'],
+          list: outOfStockList,
+          renderCells: (item) => <td className="hm-cell-text" title={item}>{item}</td>,
+          onExport: exportOutOfStock,
+          emptyText: '0 out of stock partcodes',
+          art: { id: 'hm-box-blue', dark: '#1D4ED8', light: '#60A5FA' },
+        })}
+
+        {renderTableCard({
+          theme: 'green',
+          icon: Download,
+          title: 'Last 7-Days Received Partcodes',
+          columns: ['Partcode', 'Technology'],
+          list: todayReceivedList,
+          renderCells: (item) => (
+            <>
+              <td className="hm-cell-text" title={item.partcode}>{item.partcode}</td>
+              <td className="hm-cell-text" title={item.technology || ''}>{item.technology || '—'}</td>
+            </>
+          ),
+          onExport: exportReceived,
+          emptyText: '0 partcodes received in last 7 days',
+          art: { id: 'hm-box-green', dark: '#0E9F6E', light: '#34D399' },
+        })}
+
+        {renderTableCard({
+          theme: 'purple',
+          icon: Upload,
+          title: 'Today Issued Partcodes',
+          columns: ['Partcode'],
+          list: todayIssuedList,
+          renderCells: (item) => <td className="hm-cell-text" title={item}>{item}</td>,
+          onExport: exportIssued,
+          emptyText: '0 partcodes issued today',
+          art: { id: 'hm-box-purple', dark: '#6D28D9', light: '#A78BFA' },
+        })}
+      </div>
 
     </div>
   );

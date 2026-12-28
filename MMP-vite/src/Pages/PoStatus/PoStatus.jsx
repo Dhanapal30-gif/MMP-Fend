@@ -451,9 +451,11 @@ const recevingExportToExcel = () => {
 
                 <h5 className='ComCssTableName'>Po Summary</h5>
                 <div className="d-flex justify-content-between align-items-center mb-3" style={{ marginTop: '9px' }}>
-                    <button className="btn btn-success" onClick={() => exportToExcel(searchText)} >
-                        <FaFileExcel /> Export
-                    </button>
+                    {!searchText ? (
+                        <button className="btn btn-success" onClick={() => exportToExcel(searchText)} >
+                            <FaFileExcel /> Export
+                        </button>
+                    ) : <div />}
                     <div style={{ position: "relative", display: "inline-block", width: "200px" }}>
                         <input type="text" className="form-control" style={{ height: "30px", paddingRight: "30px" }} placeholder="Search..." value={searchText}
                             onChange={(e) => setSearchText(e.target.value)}
@@ -502,9 +504,11 @@ const recevingExportToExcel = () => {
 
                 <h5 className='ComCssTableName'>Receiving Summary</h5>
                 <div className="d-flex justify-content-between align-items-center mb-3" style={{ marginTop: '9px' }}>
-                    <button className="btn btn-success" onClick={() => recevingExportToExcel(searchRecText)} >
-                        <FaFileExcel /> Export
-                    </button>
+                    {!searchRecText ? (
+                        <button className="btn btn-success" onClick={() => recevingExportToExcel(searchRecText)} >
+                            <FaFileExcel /> Export
+                        </button>
+                    ) : <div />}
                     <div style={{ position: "relative", display: "inline-block", width: "200px" }}>
                         <input type="text" className="form-control" style={{ height: "30px", paddingRight: "30px" }} placeholder="Search..." value={searchRecText}
                             onChange={(e) => setSearchRecText(e.target.value)}

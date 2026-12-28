@@ -1,9 +1,17 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useId } from 'react';
 import {
-  PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer,
+  PieChart, Pie, Cell, Tooltip, ResponsiveContainer,
   BarChart, Bar, XAxis, YAxis, CartesianGrid, LabelList,
 } from 'recharts';
 import { fetchMaterialTypeVendor, fetchPoReportDetail } from '../../Services/Services_09';
+
+// ---- UI only: Nokia redesign (icons, logo, page styles, chart colours) ----
+import {
+  ShoppingCart, CalendarDays, Calendar, Layers, ChevronDown, Search, RotateCcw,
+  Cpu, UsersRound, CircleCheck, Wrench, Boxes, Globe, ChartColumn, ChartPie, Maximize, X,
+} from 'lucide-react';
+import nokiaLogo from '../../assets/Nokia-Logo.png';
+import './PoDashboard.css';
 
 const fmtEuro  = (v) => `€${(Number(v||0)/1000).toFixed(1)}K`;
 const fmtShort = (v) => { const n=Number(v||0)/1000; return n>=1000?`€${(n/1000).toFixed(1)}M`:`€${n.toFixed(1)}K`; };
@@ -18,25 +26,29 @@ const fmtFullNum = (v) => Number(v||0).toLocaleString('en-IN');
 const P1 = ['#6366F1','#F59E0B','#10B981','#f71111','#3B82F6','#8B5CF6','#EC4899','#14B8A6','#F97316','#84CC16'];
 const P2 = ['#06B6D4','#F43F5E','#A855F7','#22C55E','#f7c01c','#3B82F6','#F97316','#64748B','#E11D48','#7C3AED'];
 
+/* Nokia chart palettes (UI only) */
+const NK_BAR   = ['#1565E8','#22C3EE','#8CD62C','#D6339B','#9B5CF0','#1E6FF2','#3FD0F2','#19C37D','#A066F2','#B9A2F7'];
+const NK_QTY   = ['#0B44C8','#22C3EE','#C084FC','#D6339B','#9B5CF0','#1565E8','#3FD0F2','#19C37D','#8CD62C','#E3489E'];
+const NK_SHARE = ['#1FB5E6','#9B5CF0','#19B36B','#8CD62C','#F59E0B','#5B6CE8','#E0338E','#F08A8A','#0B44C8','#8A94A6'];
+
 const RADIAN = Math.PI / 180;
 
 /* arrow label */
 const ArrowLabel = ({ cx, cy, midAngle, outerRadius, percent, value, fmtFn }) => {
   if (percent < 0.03) return null;
-  const GAP = 14;
+  const GAP = 12;
   const sin = Math.sin(-midAngle * RADIAN);
   const cos = Math.cos(-midAngle * RADIAN);
-  const sx = cx + outerRadius * cos;
-  const sy = cy + outerRadius * sin;
+  const sx = cx + (outerRadius + 2) * cos;
+  const sy = cy + (outerRadius + 2) * sin;
   const ex = cx + (outerRadius + GAP) * cos;
   const ey = cy + (outerRadius + GAP) * sin;
   const textX = ex + (cos >= 0 ? 4 : -4);
   return (
     <g>
       <line x1={sx} y1={sy} x2={ex} y2={ey} stroke="#94A3B8" strokeWidth={1}/>
-      <circle cx={ex} cy={ey} r={2} fill="#6366F1"/>
       <text x={textX} y={ey} textAnchor={cos>=0?'start':'end'} dominantBaseline="central"
-        style={{ fontSize:9, fill:'#1E293B', fontWeight:700, fontFamily:'Nunito,sans-serif' }}>
+        style={{ fontSize:11, fill:'#0B1A4A', fontWeight:700, fontFamily:'Segoe UI, sans-serif' }}>
         {fmtFn ? fmtFn(value) : fmtNum(value)}
       </text>
     </g>
@@ -47,9 +59,9 @@ const Tip = ({ active, payload }) => {
   if (!active||!payload?.length) return null;
   const d = payload[0];
   return (
-    <div style={{ background:'#fff', border:'1px solid #E2E8F0', borderRadius:8, padding:'7px 11px', boxShadow:'0 6px 18px rgba(0,0,0,0.12)', fontFamily:'Nunito,sans-serif' }}>
-      <p style={{ margin:0, color:'#64748B', fontSize:10, fontWeight:700 }}>{d.name}</p>
-      <p style={{ margin:'2px 0 0', color:'#1E293B', fontWeight:900, fontSize:13 }}>{d.payload?.tipVal}</p>
+    <div className="pod-tip">
+      <p className="pod-tip-name">{d.name}</p>
+      <p className="pod-tip-val">{d.payload?.tipVal}</p>
     </div>
   );
 };
@@ -84,68 +96,33 @@ const Tip = ({ active, payload }) => {
 //   </div>
 // );
 
-const Card = ({ title, accent, children, onExpand }) => (
-  <div className="chart-card" style={{ 
-    background:'#fff', borderRadius:14, overflow:'hidden', border:'1px solid #E8EDF5', 
-    boxShadow:'0 2px 8px rgba(0,0,0,0.06)', display:'flex', flexDirection:'column', position:'relative' 
-  }}>
-    <div style={{ height:4, background:accent, flexShrink:0 }}/>
-    <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', margin:'10px 14px 0', flexShrink:0 }}>
-<p style={{ margin:0, fontSize:15, fontWeight:600, color:'#0c3b87', fontFamily:'Segoe UI, sans-serif' }}>{title}</p>      {onExpand && (
-        <button
-          className="view-btn"
-          onClick={onExpand}
-          style={{
-            fontSize:10.5, fontWeight:700, color:'#fff', background:'#6366F1',
-            border:'none', borderRadius:7, padding:'5px 12px', cursor:'pointer',
-            fontFamily:'Segoe UI, sans-serif', whiteSpace:'nowrap', 
-            transition:'background 0.15s ease', display:'flex', alignItems:'center', gap:4
-          }}
-        >
-          ⛶ View
+/* chart card — Nokia blue → purple header band, icon, title and the existing View button */
+const Card = ({ title, icon: Icon, children, onExpand }) => (
+  <section className="pod-card">
+    <header className="pod-card-band">
+      {Icon && <Icon size={22} strokeWidth={2.2} aria-hidden="true"/>}
+      <h2 className="pod-card-title" title={title}>{title}</h2>
+      {onExpand && (
+        <button type="button" className="pod-view-btn" onClick={onExpand}>
+          <Maximize size={14} strokeWidth={2.4} aria-hidden="true"/> View
         </button>
       )}
-    </div>
-    <div style={{ flex:1, minHeight:0 }}>{children}</div>
-  </div>
+    </header>
+    <div className="pod-card-body">{children}</div>
+  </section>
 );
 
-const ChartModal = ({ title, accent, onClose, children }) => (
-  <div
-    onClick={onClose}
-    style={{
-      position:'fixed', top:0, left:0, right:0, bottom:0,
-      background:'rgba(34, 42, 15, 0.6)', backdropFilter:'blur(2px)', zIndex:1000,
-      display:'flex', alignItems:'center', justifyContent:'center',
-      padding:20, boxSizing:'border-box'
-    }}
-  >
-    <div
-      onClick={(e)=>e.stopPropagation()}
-      style={{
-        background:'#fff', borderRadius:16, overflow:'hidden',
-        width:'100%', maxWidth:1000, height:'75vh', maxHeight:700,
-        display:'flex', flexDirection:'column',
-        boxShadow:'0 25px 70px rgba(0,0,0,0.35)'
-      }}
-    >
-      <div style={{ height:5, background:accent, flexShrink:0 }}/>
-      <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'14px 20px', borderBottom:'1px solid #F1F5F9', flexShrink:0 }}>
-        <p style={{ margin:0, fontSize:18, fontWeight:500, color:'#1f6eec', fontFamily:'Segoe UI, sans-serif' }}>{title}</p>
-        <button
-          onClick={onClose}
-          style={{
-            fontSize:12.5, fontWeight:700, color:'#fff', background:'#EF4444',
-            border:'none', borderRadius:8, padding:'7px 16px', cursor:'pointer',
-            fontFamily:'Segoe UI, sans-serif', transition:'background 0.15s ease'
-          }}
-          onMouseOver={(e)=>e.currentTarget.style.background='#DC2626'}
-          onMouseOut={(e)=>e.currentTarget.style.background='#EF4444'}
-        >
-          ✕ Close
+const ChartModal = ({ title, icon: Icon, onClose, children }) => (
+  <div className="pod-modal-backdrop" onClick={onClose}>
+    <div className="pod-modal" role="dialog" aria-modal="true" aria-label={title} onClick={(e)=>e.stopPropagation()}>
+      <header className="pod-card-band">
+        {Icon && <Icon size={24} strokeWidth={2.2} aria-hidden="true"/>}
+        <h2 className="pod-card-title">{title}</h2>
+        <button type="button" className="pod-modal-close" onClick={onClose}>
+          <X size={15} strokeWidth={2.6} aria-hidden="true"/> Close
         </button>
-      </div>
-      <div style={{ flex:1, minHeight:0, padding:18 }}>
+      </header>
+      <div className="pod-modal-body">
         {children}
       </div>
     </div>
@@ -159,55 +136,63 @@ const ChartModal = ({ title, accent, onClose, children }) => (
 //     value: Number(d[valKey]||0),
 //     tipVal: fmtFn ? fmtFn(d[valKey]) : fmtNum(d[valKey]),
 //   })).filter(d=>d.value>0);
-const PieComp = ({ data, palette, valKey, nameKey, fmtFn, tipFmtFn }) => {
+// memo: a chart re-renders (and re-animates) only when its own props change — not on filter selection
+const PieComp = React.memo(function PieComp({ data, palette, valKey, nameKey, fmtFn, tipFmtFn, centerValue, legendTitle, legendValueTitle }) {
   const mapped = data.map(d=>({
     name: d[nameKey]||'?',
     value: Number(d[valKey]||0),
     tipVal: tipFmtFn ? tipFmtFn(d[valKey]) : fmtFn ? fmtFn(d[valKey]) : fmtFullNum(d[valKey]), // ← use tipFmtFn
   })).filter(d=>d.value>0);
 
+  // presentation only: doughnut with the total in the centre, values around it and a
+  // legend on the right (name list, or a name / value table when legendTitle is given)
   return (
-    <ResponsiveContainer width="100%" height="100%">
-      <PieChart margin={{ top:8, right:90, bottom:8, left:30 }}>
-        <Pie
-          data={mapped} dataKey="value" nameKey="name"
-          cx="38%" cy="50%"
-          innerRadius={0} outerRadius="88%"
-          startAngle={90} endAngle={-270}
-          stroke="#fff" strokeWidth={1.5}
-          label={(props)=><ArrowLabel {...props} fmtFn={fmtFn}/>}
-          labelLine={false}
-        >
-          {mapped.map((_,i)=><Cell key={i} fill={palette[i%palette.length]}/>)}
-        </Pie>
-        <Tooltip content={<Tip/>}/>
-        {/* <Legend
-          layout="vertical" align="right" verticalAlign="middle"
-          iconType="circle" iconSize={7}
-          formatter={(v)=>(
-            <span style={{ color:'#475569', fontSize:9, fontWeight:600, fontFamily:'Nunito,sans-serif' }}>
-              {v?.length>18?v.slice(0,18)+'…':v}
-            </span>
-          )}
-          wrapperStyle={{ right:4, fontSize:9 }}
-        /> */}
-        <Legend
-  layout="vertical" align="right" verticalAlign="middle"
-  iconType="circle" iconSize={7}
-  formatter={(v, entry) => (
-    <span style={{ color:'#475569', fontSize:9, fontWeight:600, fontFamily:'Segoe UI, sans-serif' }}>
-      {v?.length > 28 ? v.slice(0, 28) + '…' : v} 
-      {/* <span style={{ color:'#1E293B', fontWeight:800, marginLeft:4 }}>
-        {entry?.payload?.tipVal}  
-      </span> */}
-    </span>
-  )}
-  wrapperStyle={{ right:0, fontSize:9, maxWidth:200 }} 
-/>
-      </PieChart>
-    </ResponsiveContainer>
+    <div className="pod-donut">
+      <div className="pod-donut-chart">
+        {centerValue != null && (
+          <div className="pod-donut-center" aria-hidden="true">
+            <span>Total</span>
+            <strong>{centerValue}</strong>
+          </div>
+        )}
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart margin={{ top:16, right:56, bottom:16, left:56 }}>
+            <Pie
+              data={mapped} dataKey="value" nameKey="name"
+              cx="50%" cy="50%"
+              innerRadius="62%" outerRadius="94%"
+              startAngle={90} endAngle={-270}
+              stroke="#fff" strokeWidth={2}
+              label={(props)=><ArrowLabel {...props} fmtFn={fmtFn}/>}
+              labelLine={false}
+            >
+              {mapped.map((_,i)=><Cell key={i} fill={palette[i%palette.length]}/>)}
+            </Pie>
+            <Tooltip content={<Tip/>}/>
+          </PieChart>
+        </ResponsiveContainer>
+      </div>
+
+      <div className={`pod-legend${legendTitle ? '' : ' pod-legend-plain'}`}>
+        {legendTitle && (
+          <div className="pod-legend-head">
+            <span>{legendTitle}</span>
+            <span>{legendValueTitle}</span>
+          </div>
+        )}
+        <div className="pod-legend-box">
+          {mapped.map((d,i)=>(
+            <div className="pod-legend-row" key={i} title={`${d.name} — ${d.tipVal}`}>
+              <i style={{ background: palette[i%palette.length] }}/>
+              <span className="pod-legend-name">{d.name}</span>
+              {legendTitle && <span className="pod-legend-val">{fmtFn ? fmtFn(d.value) : fmtNum(d.value)}</span>}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
   );
-};
+});
 
 /* HBAR */
 // const HBar = ({ data, palette, valKey, nameKey, fmtFn }) => {
@@ -220,7 +205,8 @@ const PieComp = ({ data, palette, valKey, nameKey, fmtFn, tipFmtFn }) => {
 //       fill:palette[i%palette.length],
 //     }));
 
-const HBar = ({ data, palette, valKey, nameKey, fmtFn, tipFmtFn }) => {
+// memo: a chart re-renders (and re-animates) only when its own props change — not on filter selection
+const HBar = React.memo(function HBar({ data, palette, valKey, nameKey, fmtFn, tipFmtFn }) {
   const mapped = [...data]
     .sort((a,b)=>Number(b[valKey]||0)-Number(a[valKey]||0))
     .map((d,i)=>({
@@ -230,22 +216,64 @@ const HBar = ({ data, palette, valKey, nameKey, fmtFn, tipFmtFn }) => {
       fill:palette[i%palette.length],
     }));
 
+  // presentation only: unique gradient ids per chart instance, axis wide enough for the longest partcode
+  const gid = `podbar${useId().replace(/[^a-zA-Z0-9]/g,'')}`;
+  const yAxisW = Math.min(170, Math.max(72, ...mapped.map(d=>Math.ceil(String(d.name).length*7)))) + 10;
+
   return (
-    <ResponsiveContainer width="100%" height="100%">
-      <BarChart data={mapped} layout="vertical" margin={{ left:8, right:60, top:4, bottom:4 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" horizontal={false}/>
-        <XAxis type="number" tick={{ fill:'#d10f9a', fontSize:9, fontFamily:'Segoe UI, sans-serif' }} axisLine={false} tickLine={false} tickFormatter={v=>fmtFn?fmtFn(v):fmtNum(v)}/>
-        <YAxis type="category" dataKey="name" width={90} tick={{ fill:'black', fontSize:9, fontFamily:'Segoe UI, sans-serif', fontWeight:600 }} axisLine={false} tickLine={false}/>
-        <Tooltip content={<Tip/>}/>
-        <Bar dataKey="value" radius={[0,5,5,0]} barSize={12}>
-          {mapped.map((d,i)=><Cell key={i} fill={d.fill}/>)}
-          <LabelList dataKey="value" position="right" formatter={v=>fmtFn?fmtFn(v):fmtNum(v)}
-            style={{ fill:'#334155', fontSize:9, fontWeight:800, fontFamily:'Segoe UI, sans-serif' }}/>
-        </Bar>
-      </BarChart>
-    </ResponsiveContainer>
+    <div className="pod-bar-box">
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={mapped} layout="vertical" margin={{ left:2, right:58, top:2, bottom:0 }} barCategoryGap="24%">
+          <defs>
+            {mapped.map((d,i)=>(
+              <linearGradient key={i} id={`${gid}-${i}`} x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stopColor={d.fill}/>
+                <stop offset="100%" stopColor={d.fill} stopOpacity={0.82}/>
+              </linearGradient>
+            ))}
+          </defs>
+          <CartesianGrid strokeDasharray="3 4" stroke="#E3E9F4" horizontal={false}/>
+          <XAxis type="number" height={20} tick={{ fill:'#0B1A4A', fontSize:11, fontWeight:600, fontFamily:'Segoe UI, sans-serif' }} axisLine={false} tickLine={false} tickFormatter={v=>fmtFn?fmtFn(v):fmtNum(v)}/>
+          <YAxis type="category" dataKey="name" width={yAxisW} interval={0} tick={{ fill:'#0B1A4A', fontSize:11.5, fontFamily:'Segoe UI, sans-serif', fontWeight:500 }} axisLine={false} tickLine={false}/>
+          <Tooltip content={<Tip/>} cursor={{ fill:'rgba(21,101,232,0.06)' }}/>
+          <Bar dataKey="value" radius={7} maxBarSize={14}>
+            {mapped.map((d,i)=><Cell key={i} fill={`url(#${gid}-${i})`}/>)}
+            <LabelList dataKey="value" position="right" offset={6} formatter={v=>fmtFn?fmtFn(v):fmtNum(v)}
+              style={{ fill:'#0B1A4A', fontSize:11.5, fontWeight:700, fontFamily:'Segoe UI, sans-serif' }}/>
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
   );
-};
+});
+
+/* filter chip: icon · label · (existing native select / date input, filling the chip) · chevron */
+const FilterChip = ({ icon: Icon, label, disabled, children }) => (
+  <label className={`pod-fchip${disabled ? ' is-disabled' : ''}`}>
+    <span className="pod-fchip-icon" aria-hidden="true"><Icon size={16} strokeWidth={2.2}/></span>
+    <span className="pod-fchip-label">{label}</span>
+    {children}
+    <ChevronDown className="pod-fchip-chev" size={14} strokeWidth={2.5} aria-hidden="true"/>
+  </label>
+);
+
+/* KPI card — defined at module level (not inside PoDashboard) so the cards are not
+   re-created / remounted every time a filter selection changes */
+const KPI = ({ label:l, value, tone, icon }) => (
+  <div className={`pod-kpi pod-kpi-${tone}`}>
+    <span className="pod-kpi-icon" aria-hidden="true">{icon}</span>
+    <div className="pod-kpi-text">
+      <p className="pod-kpi-lbl">{l}</p>
+      <p className="pod-kpi-val" title={value}>{value}</p>
+    </div>
+    {/* decorative gradient swoosh */}
+    <svg className="pod-kpi-wave" viewBox="0 0 200 84" preserveAspectRatio="none" aria-hidden="true">
+      <path className="w1" d="M20,84 C80,80 120,40 200,6 L200,84 Z"/>
+      <path className="w2" d="M78,84 C128,78 160,46 200,26 L200,84 Z"/>
+      <path className="w3" d="M44,84 C100,76 138,38 200,14"/>
+    </svg>
+  </div>
+);
 
 /* ════ MAIN ════ */
 const PoDashboard = () => {
@@ -340,20 +368,10 @@ const PoDashboard = () => {
   const inp = { padding:'5px 8px', borderRadius:6, border:'1px solid #E2E8F0', fontSize:12, color:'#334155', background:'#F8FAFC', outline:'none', width:'100%', boxSizing:'border-box', fontFamily:'Segoe UI, sans-serif', fontWeight:600 };
   const lbl = { fontSize:12, color:'#462dea', fontWeight:700,   display:'block', marginBottom:2, fontFamily:'Segoe UI, sans-serif' };
 
-  const KPI = ({ label:l, value, color, icon }) => (
-    <div style={{ background:'#ffffff', borderRadius:9, border:'1px solid #F1F5F9', boxShadow:'0 2px 6px rgba(0,0,0,0.06)', padding:'9px 12px', position:'relative', overflow:'hidden' }}>
-      <div style={{ position:'absolute', top:0, left:0, right:0, height:3, background:color }}/>
-      <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-        <div style={{ width:30, height:30, borderRadius:8, fontSize:15, background:`${color}18`, display:'flex', alignItems:'center', justifyContent:'center' }}>{icon}</div>
-        <div>
-          <p style={{ margin:0, fontSize:12, color:'green', fontWeight:700, letterSpacing:0.5, fontFamily:'Segoe UI, sans-serif' }}>{l}</p>
-          <p style={{ margin:'1px 0 0', fontSize:16, fontWeight:600, color:'#c65b0a', fontFamily:'Segoe UI, sans-serif', letterSpacing:-0.5 }}>{value}</p>
-        </div>
-      </div>
-    </div>
-  );
+  const noData = <p className="pod-nodata">No data</p>;
 
-  const noData = <p style={{ textAlign:'center', color:'#CBD5E1', padding:'10px 0', fontSize:11 }}>No data</p>;
+  // UI only: is there already applied data on screen? (derived from the existing data state)
+  const hasShownData = top10Contributors.length > 0 || top10Countrywise.length > 0 || top10Vendorwise.length > 0;
 
   // Add near your other formatters
 const fmtKpi = (v) => {
@@ -414,226 +432,166 @@ useEffect(() => {
 }, []);
 
   return (
-    <div className="po-dashboard-scope" style={{
-    padding:'16px 20px', 
-    background:'linear-gradient(135deg, #f8fafc 0%, #eef2ff 50%, #f0f9ff 100%)',
-    height:'100vh', overflow:'hidden', boxSizing:'border-box',
-    fontFamily:'Segoe UI, sans-serif',
-    display:'flex', flexDirection:'column', gap:12,
-}}>
+    <div className="pod-wrap po-dashboard-scope">
 
-    {/* Scoped style — only affects charts inside .po-dashboard-scope */}
-   <style>{`
-  .po-dashboard-scope .recharts-wrapper svg *:focus {
-    outline: none !important;
-  }
-  .po-dashboard-scope .recharts-sector:focus,
-  .po-dashboard-scope .recharts-rectangle:focus,
-  .po-dashboard-scope .recharts-bar-rectangle:focus {
-    outline: none !important;
-  }
-  .po-dashboard-scope .kpi-card {
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-  }
-  .po-dashboard-scope .kpi-card:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 8px 20px rgba(0,0,0,0.1) !important;
-  }
-  .po-dashboard-scope .chart-card {
-    transition: box-shadow 0.2s ease, transform 0.2s ease;
-  }
-  .po-dashboard-scope .chart-card:hover {
-    box-shadow: 0 6px 24px rgba(0,0,0,0.1) !important;
-  }
-  .po-dashboard-scope select:hover,
-  .po-dashboard-scope input:hover {
-    border-color: #6366F1 !important;
-  }
-  .po-dashboard-scope select:focus,
-  .po-dashboard-scope input:focus {
-    border-color: #6366F1 !important;
-    box-shadow: 0 0 0 3px rgba(99,102,241,0.15);
-  }
-  .po-dashboard-scope .view-btn:hover {
-    background: #4F46E5 !important;
-  }
-  .po-dashboard-scope .search-btn:hover {
-    background: #4338CA !important;
-    box-shadow: 0 4px 14px rgba(79,70,229,0.5) !important;
-  }
-  .po-dashboard-scope .clear-btn:hover {
-    background: #DC2626 !important;
-  }
-`}</style>
-
-      {/* HEADER */}
-      <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', flexShrink:0 }}>
-        <div style={{ display:'flex', alignItems:'center', gap:9 }}>
-          {/* <div style={{ width:32, height:32, borderRadius:9, fontSize:16, background:'linear-gradient(135deg,#6366F1,#8B5CF6)', display:'flex', alignItems:'center', justifyContent:'center', boxShadow:'0 3px 10px rgba(99,102,241,0.35)' }}>📦</div> */}
-          <div>
-            <h1 style={{ margin:0, fontSize:20, fontWeight:'bolder', color:'rgb(9, 146, 156)', letterSpacing:-0.5 }}>Procurement Dashboard</h1>
-            <p style={{ margin:0, fontSize:9, color:'#2876e4', fontWeight:600 }}>Purchase Order — Top 10 Analysis</p>
+      {/* ---------- Header: Nokia logo · divider · icon · title / subtitle · date ---------- */}
+      <div className="pod-topbar">
+        <div className="pod-brand">
+          <div className="pod-brand-logo-wrap">
+            <img className="pod-brand-logo" src={nokiaLogo} alt="Nokia" />
+          </div>
+          <span className="pod-brand-divider" aria-hidden="true" />
+          <span className="pod-brand-icon" aria-hidden="true">
+            <ShoppingCart size={26} strokeWidth={2.1} />
+          </span>
+          <div className="pod-brand-text">
+            <h1 className="pod-page-title">Procurement Dashboard</h1>
+            <p className="pod-page-sub">Purchase Order — Top 10 Analysis</p>
           </div>
         </div>
-        <span style={{ fontSize:10, color:'#64748B', fontWeight:700, background:'#fff', padding:'4px 10px', borderRadius:16, border:'1px solid #E2E8F0' }}>
+        <span className="pod-date-pill">
+          <CalendarDays size={18} strokeWidth={2.2} />
           {new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}
         </span>
       </div>
 
-      {/* FILTERS */}
-     {/* FILTERS */}
-<div style={{
-    background:'#fff', borderRadius:10, border:'1px solid #a5c7f4',
-    boxShadow:'0 1px 4px rgba(0,0,0,0.05)', padding:'12px', flexShrink:0
-}}>
+      {/* ---------- Filters (existing controls + handlers, restyled as chips) ---------- */}
+      <div className="pod-filter-bar">
 
-  {/* Filters — responsive grid, same structure at every screen size */}
-  <div style={{
-      display:'grid',
-      gridTemplateColumns:'repeat(auto-fit, minmax(150px, 1fr))',
-      gap:12,
-  }}>
+        <FilterChip icon={CalendarDays} label="Year">
+          <select className="pod-fchip-ctrl" value={filters.year} onChange={(e)=>{const year=e.target.value; setFilters(p=>({...p, year, quarter:'', month:''}));}}>
+            <option value="">All Years</option>
+            {YEAR_OPTIONS.map((y)=><option key={y} value={y}>{y}</option>)}
+          </select>
+        </FilterChip>
 
-    <div>
-      <label style={lbl}>Year</label>
-      <select value={filters.year} onChange={(e)=>{const year=e.target.value; setFilters(p=>({...p, year, quarter:'', month:''}));}} style={{...inp, cursor:'pointer'}}>
-        <option value="">All Years</option>
-        {YEAR_OPTIONS.map((y)=><option key={y} value={y}>{y}</option>)}
-      </select>
-    </div>
+        <FilterChip icon={Layers} label="Quarter" disabled={!filters.year}>
+          <select className="pod-fchip-ctrl" value={filters.quarter} onChange={(e)=>{const quarter=e.target.value; setFilters(p=>({...p, quarter, month:''}));}} disabled={!filters.year}>
+            <option value="">All Quarters</option>
+            {getAvailableQuarters(filters.year).map((q)=><option key={q} value={q}>{`Quarter ${q}`}</option>)}
+          </select>
+        </FilterChip>
 
-    <div>
-      <label style={lbl}>Quarter</label>
-      <select value={filters.quarter} onChange={(e)=>{const quarter=e.target.value; setFilters(p=>({...p, quarter, month:''}));}} style={{...inp, cursor:'pointer'}} disabled={!filters.year}>
-        <option value="">All Quarters</option>
-        {getAvailableQuarters(filters.year).map((q)=><option key={q} value={q}>{`Quarter ${q}`}</option>)}
-      </select>
-    </div>
+        <FilterChip icon={CalendarDays} label="Month">
+          <select className="pod-fchip-ctrl" value={filters.month} onChange={(e)=>setFilters(p=>({...p, month:e.target.value}))}>
+            <option value="">All Months</option>
+            {getAvailableMonths(filters.year, filters.quarter).map((m)=><option key={m} value={m}>{MONTH_NAMES[m-1]}</option>)}
+          </select>
+        </FilterChip>
 
-    <div>
-      <label style={lbl}>Month</label>
-      <select value={filters.month} onChange={(e)=>setFilters(p=>({...p, month:e.target.value}))} style={{...inp, cursor:'pointer'}}>
-        <option value="">All Months</option>
-        {getAvailableMonths(filters.year, filters.quarter).map((m)=><option key={m} value={m}>{MONTH_NAMES[m-1]}</option>)}
-      </select>
-    </div>
+        <FilterChip icon={Calendar} label="GRN Date">
+          <input type="date" className="pod-fchip-ctrl" value={filters.grnDate} onChange={e=>setFilters(p=>({...p,grnDate:e.target.value}))}/>
+        </FilterChip>
 
-    <div>
-      <label style={lbl}>GRN Date</label>
-      <input type="date" value={filters.grnDate} onChange={e=>setFilters(p=>({...p,grnDate:e.target.value}))} style={inp}/>
-    </div>
+        <FilterChip icon={Calendar} label="PO Send Date">
+          <input type="date" className="pod-fchip-ctrl" value={filters.poSendDate} onChange={e=>setFilters(p=>({...p,poSendDate:e.target.value}))}/>
+        </FilterChip>
 
-    <div>
-      <label style={lbl}>PO Send Date</label>
-      <input type="date" value={filters.poSendDate} onChange={e=>setFilters(p=>({...p,poSendDate:e.target.value}))} style={inp}/>
-    </div>
+        <FilterChip icon={Cpu} label="Technology">
+          <select className="pod-fchip-ctrl" value={filters.materialType} onChange={e=>setFilters(p=>({...p,materialType:e.target.value}))}>
+            <option value="">All Material Types</option>
+            {materialTypes.filter(m=>m?.trim()).map((m,i)=><option key={i} value={m}>{m}</option>)}
+          </select>
+        </FilterChip>
 
-    <div>
-      <label style={lbl}>Technology</label>
-      <select value={filters.materialType} onChange={e=>setFilters(p=>({...p,materialType:e.target.value}))} style={{...inp,cursor:'pointer'}}>
-        <option value="">All Material Types</option>
-        {materialTypes.filter(m=>m?.trim()).map((m,i)=><option key={i} value={m}>{m}</option>)}
-      </select>
-    </div>
+        <FilterChip icon={UsersRound} label="Vendor">
+          <select className="pod-fchip-ctrl" value={filters.vendor} onChange={e=>setFilters(p=>({...p,vendor:e.target.value}))}>
+            <option value="">All Vendors</option>
+            {vendors.map((v,i)=><option key={i} value={v}>{v}</option>)}
+          </select>
+        </FilterChip>
 
-    <div>
-      <label style={lbl}>Vendor</label>
-      <select value={filters.vendor} onChange={e=>setFilters(p=>({...p,vendor:e.target.value}))} style={{...inp,cursor:'pointer'}}>
-        <option value="">All Vendors</option>
-        {vendors.map((v,i)=><option key={i} value={v}>{v}</option>)}
-      </select>
-    </div>
+        <FilterChip icon={CircleCheck} label="PO Status">
+          <select className="pod-fchip-ctrl" value={filters.poStatus} onChange={e=>setFilters(p=>({...p,poStatus:e.target.value}))}>
+            <option value="">All Status</option>
+            <option value="open">Open</option>
+            <option value="closed">Closed</option>
+            <option value="manual close">Manual Close</option>
+            <option value="cancelled">Cancelled</option>
+            <option value="on hold">On Hold</option>
+          </select>
+        </FilterChip>
 
-    <div>
-      <label style={lbl}>PO Status</label>
-      <select value={filters.poStatus} onChange={e=>setFilters(p=>({...p,poStatus:e.target.value}))} style={{...inp,cursor:'pointer'}}>
-        <option value="">All Status</option>
-        <option value="open">Open</option>
-        <option value="closed">Closed</option>
-        <option value="manual close">Manual Close</option>
-        <option value="cancelled">Cancelled</option>
-        <option value="on hold">On Hold</option>
-      </select>
-    </div>
+        <FilterChip icon={Wrench} label="PoTool">
+          <select className="pod-fchip-ctrl" value={filters.potool} onChange={e=>setFilters(p=>({...p,potool:e.target.value}))}>
+            <option value="">All PoTools</option>
+            {["I-BUY","P20","SRM","Nokia Internal Transfer","RC Internal Transfer","Harvester"].map((opt,i)=>(
+              <option key={i} value={opt}>{opt}</option>
+            ))}
+          </select>
+        </FilterChip>
 
-    <div>
-      <label style={lbl}>PoTool</label>
-      <select value={filters.potool} onChange={e=>setFilters(p=>({...p,potool:e.target.value}))} style={{...inp,cursor:'pointer'}}>
-        <option value="">All PoTools</option>
-        {["I-BUY","P20","SRM","Nokia Internal Transfer","RC Internal Transfer","Harvester"].map((opt,i)=>(
-          <option key={i} value={opt}>{opt}</option>
-        ))}
-      </select>
-    </div>
+        {/* Apply = existing Search handler · Reset = existing Clear handler */}
+        <div className="pod-filter-btns">
+          <button type="button" className="pod-btn-apply" onClick={()=>fetchData()}>
+            {loading ? <i className="pod-btn-spin" aria-hidden="true"/> : <Search size={15} strokeWidth={2.5} />} Apply
+          </button>
+          <button type="button" className="pod-btn-reset" onClick={()=>{ const c={grnDate:'',poSendDate:'',materialType:'',vendor:'',poStatus:'closed',potool:'',year:'',quarter:'',month:''}; setFilters(c); fetchData(new Date().getFullYear().toString(),c); }}>
+            <RotateCcw size={14} strokeWidth={2.5} /> Reset
+          </button>
+        </div>
+      </div>
 
-  </div>
+      {error && <div className="pod-error">{error}</div>}
+      {/* Full-page loader only on the first load (nothing to show yet). On Apply / Reset the
+          current KPIs and charts stay visible and are replaced only when the response arrives;
+          on an error the previous data stays as it is. */}
+      {loading && !hasShownData && <div className="pod-loading"><i aria-hidden="true"/> Loading…</div>}
 
-  {/* Buttons — always their own row, right-aligned, wraps below on small screens */}
-  <div style={{ display:'flex', justifyContent:'flex-end', gap:8, marginTop:14, flexWrap:'wrap' }}>
-    <button onClick={()=>fetchData()} style={{ padding:'7px 18px', background:'blue', color:'#fff', border:'none', borderRadius:7, fontSize:12, fontWeight:700, cursor:'pointer', boxShadow:'0 3px 8px rgba(99,102,241,0.4)', fontFamily:'Segoe UI, sans-serif', whiteSpace:'nowrap' }}>Search</button>
-    <button onClick={()=>{ const c={grnDate:'',poSendDate:'',materialType:'',vendor:'',poStatus:'closed',potool:'',year:'',quarter:'',month:''}; setFilters(c); fetchData(new Date().getFullYear().toString(),c); }} style={{ padding:'7px 14px', background:'#e62c22', color:'white', border:'1px solid #E2E8F0', borderRadius:7, fontSize:12, fontWeight:700, cursor:'pointer', fontFamily:'Segoe UI, sans-serif', whiteSpace:'nowrap' }}>Clear</button>
-  </div>
-
-</div>
-
-      {error && <div style={{ background:'#FEF2F2', border:'1px solid #FECACA', borderRadius:7, padding:'6px 10px', color:'#EF4444', fontSize:11, fontWeight:600, flexShrink:0 }}>{error}</div>}
-      {loading && <div style={{ textAlign:'center', padding:20, color:'#6366F1', fontSize:13, fontWeight:800 }}>⏳ Loading…</div>}
-
-      {!loading && (<>
-        {/* KPI */}
-        <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:8, flexShrink:0 }}>
-          <KPI label="Top 10 Part Value" value={fmtKpi(totals.partVal)}  color="#f3e524"   icon="📊"/>
-          <KPI label="Total Order Qty"   value={fmtFullNum(totals.grnqty)}  color="#43ed21"    icon="📦"/>
-          <KPI label="Country Total"     value={fmtKpi(totals.countryVal)} color="#10B981" icon="🌍"/>
-          <KPI label="Vendor Total"      value={fmtKpi(totals.vendorVal)}  color="#EF4444" icon="🏭"/>
+      {(!loading || hasShownData) && (<>
+        {/* ---------- KPI cards ---------- */}
+        <div className="pod-kpis">
+          <KPI label="Top 10 Part Value" value={fmtKpi(totals.partVal)}     tone="purple"  icon={<Boxes size={26} strokeWidth={2}/>}/>
+          <KPI label="Total Order Qty"   value={fmtFullNum(totals.grnqty)}  tone="cyan"    icon={<Layers size={26} strokeWidth={2}/>}/>
+          <KPI label="Country Total"     value={fmtKpi(totals.countryVal)}  tone="green"   icon={<Globe size={26} strokeWidth={2}/>}/>
+          <KPI label="Vendor Total"      value={fmtKpi(totals.vendorVal)}   tone="magenta" icon={<UsersRound size={26} strokeWidth={2}/>}/>
         </div>
 
-        {/* CHARTS — fills remaining height exactly */}
-        {/* CHARTS — fills remaining height exactly */}
-<div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gridTemplateRows:'1fr 1fr', gap:8, flex:1, minHeight:0 }}>
+        {/* ---------- Charts — 2 × 2, fills the remaining height ---------- */}
+        <div className="pod-charts">
 
-  <Card title="Top 10 Contributors by Value" accent="linear-gradient(90deg,#F59E0B,#EF4444)" onExpand={()=>setExpandedChart('contributors')}>
-    {top10Contributors.length===0 ? noData : <HBar data={top10Contributors} palette={P1} valKey="totalvalueeuro" nameKey="partcode" fmtFn={fmtEuro} tipFmtFn={fmtFull}/>}
-  </Card>
+          <Card title="Top 10 Contributors by Value" icon={ChartColumn} onExpand={()=>setExpandedChart('contributors')}>
+            {top10Contributors.length===0 ? noData : <HBar data={top10Contributors} palette={NK_BAR} valKey="totalvalueeuro" nameKey="partcode" fmtFn={fmtEuro} tipFmtFn={fmtFull}/>}
+          </Card>
 
-  <Card title="Top 10 Part as per Qty" accent="linear-gradient(90deg,#6366F1,#8B5CF6)" onExpand={()=>setExpandedChart('qty')}>
-    {top10Contributors.length===0 ? noData : <PieComp data={top10Contributors} palette={P1} valKey="grnqty" nameKey="partcode" fmtFn={fmtNum} tipFmtFn={fmtFullNum}/>}
-  </Card>
+          <Card title="Top 10 Part as per Qty" icon={ChartPie} onExpand={()=>setExpandedChart('qty')}>
+            {top10Contributors.length===0 ? noData : <PieComp data={top10Contributors} palette={NK_QTY} valKey="grnqty" nameKey="partcode" fmtFn={fmtNum} tipFmtFn={fmtFullNum} centerValue={fmtFullNum(totals.grnqty)}/>}
+          </Card>
 
-  <Card title="Country Wise Cost & Vendor Count" accent="linear-gradient(90deg,#10B981,#06B6D4)" onExpand={()=>setExpandedChart('country')}>
-    {top10Countrywise.length===0 ? noData : <PieComp data={top10Countrywise} palette={P2} valKey="totalvalueeuro" nameKey="country" fmtFn={fmtEuro} tipFmtFn={fmtFull}/>}
-  </Card>
+          <Card title="Country Wise Cost & Vendor Count" icon={Globe} onExpand={()=>setExpandedChart('country')}>
+            {top10Countrywise.length===0 ? noData : <PieComp data={top10Countrywise} palette={NK_SHARE} valKey="totalvalueeuro" nameKey="country" fmtFn={fmtEuro} tipFmtFn={fmtFull} centerValue={fmtEuro(totals.countryVal)} legendTitle="Country" legendValueTitle="Cost"/>}
+          </Card>
 
-  <Card title="Vendor Wise Cost & Part Count" accent="linear-gradient(90deg,#EF4444,#EC4899)" onExpand={()=>setExpandedChart('vendor')}>
-    {top10Vendorwise.length===0 ? noData : <PieComp data={top10Vendorwise} palette={P2} valKey="totalvalueeuro" nameKey="vendorName" fmtFn={fmtEuro} tipFmtFn={fmtFull}/>}
-  </Card>
+          <Card title="Vendor Wise Cost & Part Count" icon={UsersRound} onExpand={()=>setExpandedChart('vendor')}>
+            {top10Vendorwise.length===0 ? noData : <PieComp data={top10Vendorwise} palette={NK_SHARE} valKey="totalvalueeuro" nameKey="vendorName" fmtFn={fmtEuro} tipFmtFn={fmtFull} centerValue={fmtEuro(totals.vendorVal)} legendTitle="Vendor" legendValueTitle="Cost"/>}
+          </Card>
 
-</div>
+        </div>
 
-{/* Expanded chart modal — same data, rendered larger */}
-{expandedChart === 'contributors' && (
-  <ChartModal title="Top 10 Contributors by Value" accent="linear-gradient(90deg,#F59E0B,#EF4444)" onClose={()=>setExpandedChart(null)}>
-    {top10Contributors.length===0 ? noData : <HBar data={top10Contributors} palette={P1} valKey="totalvalueeuro" nameKey="partcode" fmtFn={fmtEuro} tipFmtFn={fmtFull}/>}
-  </ChartModal>
-)}
+        {/* Expanded chart modal — same data, rendered larger */}
+        {expandedChart === 'contributors' && (
+          <ChartModal title="Top 10 Contributors by Value" icon={ChartColumn} onClose={()=>setExpandedChart(null)}>
+            {top10Contributors.length===0 ? noData : <HBar data={top10Contributors} palette={NK_BAR} valKey="totalvalueeuro" nameKey="partcode" fmtFn={fmtEuro} tipFmtFn={fmtFull}/>}
+          </ChartModal>
+        )}
 
-{expandedChart === 'qty' && (
-  <ChartModal title="Top 10 Part as per Qty" accent="linear-gradient(90deg,#6366F1,#8B5CF6)" onClose={()=>setExpandedChart(null)}>
-    {top10Contributors.length===0 ? noData : <PieComp data={top10Contributors} palette={P1} valKey="grnqty" nameKey="partcode" fmtFn={fmtNum} tipFmtFn={fmtFullNum}/>}
-  </ChartModal>
-)}
+        {expandedChart === 'qty' && (
+          <ChartModal title="Top 10 Part as per Qty" icon={ChartPie} onClose={()=>setExpandedChart(null)}>
+            {top10Contributors.length===0 ? noData : <PieComp data={top10Contributors} palette={NK_QTY} valKey="grnqty" nameKey="partcode" fmtFn={fmtNum} tipFmtFn={fmtFullNum} centerValue={fmtFullNum(totals.grnqty)}/>}
+          </ChartModal>
+        )}
 
-{expandedChart === 'country' && (
-  <ChartModal title="Country Wise Cost & Vendor Count" accent="linear-gradient(90deg,#10B981,#06B6D4)" onClose={()=>setExpandedChart(null)}>
-    {top10Countrywise.length===0 ? noData : <PieComp data={top10Countrywise} palette={P2} valKey="totalvalueeuro" nameKey="country" fmtFn={fmtEuro} tipFmtFn={fmtFull}/>}
-  </ChartModal>
-)}
+        {expandedChart === 'country' && (
+          <ChartModal title="Country Wise Cost & Vendor Count" icon={Globe} onClose={()=>setExpandedChart(null)}>
+            {top10Countrywise.length===0 ? noData : <PieComp data={top10Countrywise} palette={NK_SHARE} valKey="totalvalueeuro" nameKey="country" fmtFn={fmtEuro} tipFmtFn={fmtFull} centerValue={fmtEuro(totals.countryVal)} legendTitle="Country" legendValueTitle="Cost"/>}
+          </ChartModal>
+        )}
 
-{expandedChart === 'vendor' && (
-  <ChartModal title="Vendor Wise Cost & Part Count" accent="linear-gradient(90deg,#EF4444,#EC4899)" onClose={()=>setExpandedChart(null)}>
-    {top10Vendorwise.length===0 ? noData : <PieComp data={top10Vendorwise} palette={P2} valKey="totalvalueeuro" nameKey="vendorName" fmtFn={fmtEuro} tipFmtFn={fmtFull}/>}
-  </ChartModal>
-)}
+        {expandedChart === 'vendor' && (
+          <ChartModal title="Vendor Wise Cost & Part Count" icon={UsersRound} onClose={()=>setExpandedChart(null)}>
+            {top10Vendorwise.length===0 ? noData : <PieComp data={top10Vendorwise} palette={NK_SHARE} valKey="totalvalueeuro" nameKey="vendorName" fmtFn={fmtEuro} tipFmtFn={fmtFull} centerValue={fmtEuro(totals.vendorVal)} legendTitle="Vendor" legendValueTitle="Cost"/>}
+          </ChartModal>
+        )}
       </>)}
     </div>
   );

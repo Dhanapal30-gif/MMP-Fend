@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import PTLOpreatoreTable from "../../components/PTLOpreator/PTLOpreatoreTable";
 import { FaEdit } from "react-icons/fa";
 import { FaFileExcel } from "react-icons/fa";
@@ -50,6 +50,19 @@ const Role = () => {
     const [downloadProgress, setDownloadProgress] = useState(null);
     const [roleAndScreen, setRoleAndScreenName] = useState([]);
     const [updateButton, setUpdateButton] = useState(false);
+    // Guards against double clicks / duplicate API calls while a request is in flight
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const submittingRef = useRef(false);
+    const startSubmit = () => {
+        if (submittingRef.current) return false;
+        submittingRef.current = true;
+        setIsSubmitting(true);
+        return true;
+    };
+    const endSubmit = () => {
+        submittingRef.current = false;
+        setIsSubmitting(false);
+    };
     const handleChange = (e) => {
         const { name, value } = e.target;
         setFormData({ ...formData, [name]: value });
@@ -99,37 +112,54 @@ const Role = () => {
 
 
     const handleCreate = async () => {
+        if (submittingRef.current) return;
         if (!creationvaliDate()) return;
         // const createdby = sessionStorage.getItem("userName") || "System";
         const createdby = localStorage.getItem("userName");
-        console.log("createdby",createdby)
         const updatedFormData = { ...formData, createdby };
+        const createdRole = (formData.userrole || "").trim().toLowerCase();
 
+        if (!startSubmit()) return;
         try {
-            const response = await saveRole(updatedFormData);
-            setSuccessMessage("Product Updated Successfully");
+            await saveRole(updatedFormData);
+            setSuccessMessage("Role Created Successfully");
             setShowSuccessPopup(true);
-            // setAddRole(false);
             setFormData({
                 userrole: "",
             });
 
-            setAddRole(false);
-            fetchUserRoleData();
-            // Refresh table
-            // fetchProduct(1, perPage); // reset to first page
-            // setPage(1);
+            // Re-fetch roles so the new role is available in the dropdown immediately
+            const roles = await fetchUserRoleData();
+
+            // Navigate to the User Role & Screen Name selection view
+            setAoleCreation(false);
+            setAssignScreen(true);
+            setAddRole(true);
+            setSubmitButton(true);
+            setUpdateButton(false);
+            setFormErrors({});
+
+            // Pre-select the newly created role (only if it exists in the refreshed list)
+            const newRole = Array.isArray(roles)
+                ? roles.find(r => typeof r === "string" && r.trim().toLowerCase() === createdRole)
+                : null;
+            setFormData7({
+                asignUserrole: newRole || "",
+                screenNameSelect: []
+            });
         } catch (error) {
             if (error.response) {
                 const message =
                     error.response.status === 409
-                        ? "Product already exists"
+                        ? "Role already exists"
                         : "Something went wrong";
                 setErrorMessage(message);
             } else {
                 setErrorMessage("Network error, please try again");
             }
             setShowErrorPopup(true);
+        } finally {
+            endSubmit();
         }
 
     }
@@ -139,6 +169,7 @@ const Role = () => {
         try {
             const response = await fetchUserRole(); // make sure this is imported correctly
             setUserRoleData(response.data);
+            return response.data;
         } catch (error) {
             console.error("Error fetching user roles", error);
         } finally {
@@ -198,6 +229,8 @@ const Role = () => {
         setAssignScreen(false)
         setAddRole(false);
         setSubmitButton(false);
+        setUpdateButton(false);
+        setFormErrors({});
 
     }
     const clear = () => {
@@ -206,16 +239,17 @@ const Role = () => {
         setAddRole(true);
         setSubmitButton(true)
         setUpdateButton(false)
-        setFormErrors("")
+        setFormErrors({})
         setFormData7({
-            userrole: "",
-            screenNameSelect: ""
+            asignUserrole: "",
+            screenNameSelect: []
         })
         setFormData({
             userrole: "",
         })
     }
     const handleSubmit = async () => {
+        if (submittingRef.current) return;
         if (!valiDate()) return; // ✅ validate first
 
         // console.log("formdaata7", formData7);
@@ -228,6 +262,7 @@ const Role = () => {
             userrole: formData7.asignUserrole
         };
 
+        if (!startSubmit()) return;
         try {
             const response = await saveScreenAsign(updatedFormData);
             setSuccessMessage(response.data.message);
@@ -238,21 +273,24 @@ const Role = () => {
                 userrole: "",
             });
             setFormData7({
-                userrole: "",
-                screenNameSelect: ""
+                asignUserrole: "",
+                screenNameSelect: []
             })
+            setFormErrors({});
 
         } catch (error) {
             if (error.response) {
                 const message =
                     error.response.status === 409
-                        ? "Product already exists"
+                        ? "Role already exists"
                         : "Something went wrong";
                 setErrorMessage(message);
             } else {
                 setErrorMessage("Network error, please try again");
             }
             setShowErrorPopup(true);
+        } finally {
+            endSubmit();
         }
     };
 
@@ -276,6 +314,7 @@ const Role = () => {
     };
 
     const customConfig = {
+        Role_Edit: { label: "Edit" },
         userrole: { label: "User Role", width: "120px" },
         screenName: {
             label: "Screen Name",
@@ -346,6 +385,7 @@ const Role = () => {
 
     const handleUpdate = () => {
         //    if (!valiDate()) return;
+        if (!startSubmit()) return;
         setLoading(true);
         // const modifiedby = sessionStorage.getItem('userName') || "System";
               const modifiedby = localStorage.getItem('userName') || "System";
@@ -381,6 +421,7 @@ const Role = () => {
                 }
             }).finally(() => {
                 setLoading(false);
+                endSubmit();
             });
     }
 
@@ -461,12 +502,14 @@ const Role = () => {
     };
     return (
         <div className='COMCssContainer'>
-            <div className='ComCssInput'>
-                <div className='ComCssFiledName'>
+            <div className='ComCssInput RoleScreenInput'>
+                <div className='ComCssFiledName RoleScreenHeader'>
                     <h5>RoleMaster</h5>
-
+                    <span className='RoleScreenSubTitle'>
+                        {roleCreation ? "Role Creation" : "User Role & Screen Mapping"}
+                    </span>
                 </div>
-                <div className='ProductTexfiled'>
+                <div className={`RoleFieldGrid ${roleCreation ? 'RoleFieldGridSingle' : ''}`}>
 
                     <ThemeProvider theme={TextFiledTheme}>
                         {roleCreation &&
@@ -480,10 +523,14 @@ const Role = () => {
                                 error={Boolean(formErrors.userrole)}
                                 helperText={formErrors.userrole}
                                 size="small"
+                                fullWidth
+                                autoFocus
                             />
                         }
                         {assignScreen &&
                             <Autocomplete
+                                size="small"
+                                fullWidth
                                 options={userRoleData}
                                 getOptionLabel={(option) => option}
                                 value={formData7.asignUserrole || null}
@@ -495,7 +542,7 @@ const Role = () => {
                                 renderInput={(params) => (
                                     <TextField
                                         {...params}
-                                        label="userrole"
+                                        label="User Role"
                                         name="asignUserrole"
                                         error={Boolean(formErrors.asignUserrole)}
                                         helperText={formErrors.asignUserrole}
@@ -511,6 +558,8 @@ const Role = () => {
                         {assignScreen &&
                             <Autocomplete
                                 multiple
+                                size="small"
+                                fullWidth
                                 options={screenName}
                                 getOptionLabel={(option) => option}
                                 value={formData7.screenNameSelect || []}
@@ -520,7 +569,7 @@ const Role = () => {
                                 renderInput={(params) => (
                                     <TextField
                                         {...params}
-                                        label="screenName"
+                                        label="Screen Name"
                                         variant="outlined"
                                         error={Boolean(formErrors.screenNameSelect)}
                                         helperText={formErrors.screenNameSelect}
@@ -531,30 +580,23 @@ const Role = () => {
 
                         }
                     </ThemeProvider>
-                    <div className='ComCssButton9'>
-
-                        {addRole && <button style={{ backgroundColor: 'orange', marginTop: "-50px" }} onClick={handleRole} > Addrole</button>}
-
-                    </div>
                 </div>
-                <div className='ComCssButton9'>
-                    {roleCreation && <button style={{ backgroundColor: 'green' }} onClick={handleCreate} >Create</button>}
-                    <button style={{ backgroundColor: 'blue' }} onClick={clear} >Clear</button>
-                    {submitButton && <button style={{ backgroundColor: 'green' }} onClick={handleSubmit}>Submit</button>}
+                <div className='ComCssButton9 RoleActionRow'>
+                    {addRole && <button type="button" style={{ backgroundColor: 'orange' }} onClick={handleRole} disabled={isSubmitting}>Add Role</button>}
+                    {roleCreation && <button type="button" style={{ backgroundColor: 'green' }} onClick={handleCreate} disabled={isSubmitting}>{isSubmitting ? "Creating..." : "Create"}</button>}
+                    <button type="button" style={{ backgroundColor: 'blue' }} onClick={clear} disabled={isSubmitting}>Clear</button>
+                    {submitButton && <button type="button" style={{ backgroundColor: 'green' }} onClick={handleSubmit} disabled={isSubmitting}>{isSubmitting ? "Submitting..." : "Submit"}</button>}
                     {/* {handleUpdateButton && <button style={{ backgroundColor: 'orange' }} onClick={(e) => handleUpdate(e, formData.id)}>Update</button>} */}
-                    {updateButton && <button style={{ backgroundColor: 'orange' }} onClick={handleUpdate}>Update</button>}
-
-                    {/* <button style={{ backgroundColor: 'green' }} onClick={handleRole} >Add role</button> */}
-
+                    {updateButton && <button type="button" style={{ backgroundColor: 'orange' }} onClick={handleUpdate} disabled={isSubmitting}>{isSubmitting ? "Updating..." : "Update"}</button>}
                 </div>
             </div>
-            <div className='ComCssTable'>
+            <div className='ComCssTable RoleTableSection'>
                 <h5 className='ComCssTableName'>Roles & Screens</h5>
-                <div className="d-flex justify-content-between align-items-center mb-3" style={{ marginTop: '9px' }}>
+                <div className="RoleTableToolbar">
                     <button className="btn btn-success" onClick={() => exportToExcel(searchText)}  >
                         <FaFileExcel /> Export
                     </button>
-                    <div style={{ position: "relative", display: "inline-block", width: "200px" }}>
+                    <div className="RoleSearchBox">
                         <input type="text" className="form-control" style={{ height: "30px", paddingRight: "30px" }} placeholder="Search..." value={searchText}
                             onChange={(e) => setSearchText(e.target.value)}
                         />

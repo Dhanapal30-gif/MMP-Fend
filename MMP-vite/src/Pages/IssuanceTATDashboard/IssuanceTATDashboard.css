@@ -1,0 +1,551 @@
+/* =========================================================
+   IssuanceTATDashboard.css — Nokia light theme
+   Everything is scoped under .itd-wrap so the shared dropdown /
+   dashboard classes used by other pages are untouched.
+   Font sizes are fixed px (no vw scaling, zoom or transforms).
+   ========================================================= */
+
+.itd-wrap {
+  --nk-navy: #0B1A4A;
+  --nk-blue: #0B44C8;
+  --nk-bright: #1565E8;
+  --nk-line: #DCE4F2;
+  --itd-pad: 20px;
+  --itd-gap: 16px;
+  position: relative;
+  isolation: isolate;
+  /* fill the viewport under the app header (45px) */
+  min-height: calc(100vh - 45px);
+  min-height: calc(100dvh - 45px);
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+  padding: 12px var(--itd-pad) 14px;
+  box-sizing: border-box;
+  overflow: clip;              /* decorative waves never add scrollbars */
+  background: linear-gradient(180deg, #EAF0FB 0%, #F1F5FC 45%, #F3F6FC 100%);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  color: var(--nk-navy);
+}
+.itd-wrap *, .itd-wrap *::before, .itd-wrap *::after { box-sizing: border-box; }
+
+/* Nokia gradient waves — top-right ribbon (cyan · blue · purple) and bottom-right glow */
+.itd-wrap::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  width: min(980px, 60%);
+  height: 240px;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 46% 78% at 96% 4%, rgba(176, 92, 240, 0.95), rgba(176, 92, 240, 0) 72%),
+    radial-gradient(ellipse 52% 70% at 74% -8%, rgba(37, 99, 235, 0.92), rgba(37, 99, 235, 0) 72%),
+    radial-gradient(ellipse 42% 58% at 48% -14%, rgba(34, 211, 238, 0.85), rgba(34, 211, 238, 0) 72%);
+}
+.itd-wrap::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  right: -220px;
+  bottom: -200px;
+  width: min(820px, 60%);
+  height: 420px;
+  pointer-events: none;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, rgba(124, 92, 246, 0.22), rgba(79, 140, 247, 0.14) 55%, rgba(234, 240, 251, 0) 100%);
+}
+
+/* ---------- Header ---------- */
+.itd-topbar {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+/* thin light ribbons across the gradient (the wave lines) */
+.itd-topbar::before,
+.itd-topbar::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 50%;
+  border-bottom: 2px solid rgba(255, 255, 255, 0.55);
+}
+.itd-topbar::before {
+  top: -190px;
+  right: calc(var(--itd-pad) * -1 - 120px);
+  width: min(900px, 62%);
+  height: 280px;
+  transform: rotate(-8deg);
+}
+.itd-topbar::after {
+  top: -150px;
+  right: calc(var(--itd-pad) * -1 - 60px);
+  width: min(760px, 52%);
+  height: 250px;
+  border-bottom-color: rgba(255, 255, 255, 0.35);
+  transform: rotate(-12deg);
+}
+.itd-brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+/* the logo file has wide white padding: show only the wordmark */
+.itd-brand-logo-wrap {
+  flex: 0 0 auto;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+.itd-brand-logo {
+  display: block;
+  height: 80px;
+  width: auto;
+  margin: 0 -5px;
+  mix-blend-mode: multiply;
+}
+.itd-brand-divider {
+  flex: 0 0 auto;
+  width: 2px;
+  height: 44px;
+  border-radius: 1px;
+  background: var(--nk-blue);
+  opacity: 0.85;
+}
+.itd-brand-icon {
+  flex: 0 0 auto;
+  width: 46px;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #E6EEFD 0%, #D9E5FC 100%);
+  box-shadow: 0 3px 10px rgba(11, 68, 200, 0.12);
+  color: var(--nk-blue);
+}
+.itd-brand-text { min-width: 0; }
+.itd-page-title {
+  margin: 0;
+  font: 700 24px/1.15 'Segoe UI', system-ui, sans-serif;
+  color: var(--nk-navy);
+  letter-spacing: -0.3px;
+}
+.itd-page-sub {
+  margin: 3px 0 0;
+  font: 500 14px/1.3 'Segoe UI', system-ui, sans-serif;
+  color: #1E293B;
+}
+.itd-top-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.itd-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  color: #334155;
+  font: 600 12px 'Segoe UI', sans-serif;
+  white-space: nowrap;
+}
+.itd-status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22C55E;
+}
+.itd-status.is-loading i { background: #F59E0B; }
+.itd-date-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 4px 14px rgba(11, 26, 74, 0.14);
+  color: var(--nk-navy);
+  font: 700 14px 'Segoe UI', sans-serif;
+  white-space: nowrap;
+}
+.itd-date-pill svg { color: var(--nk-blue); flex: 0 0 auto; }
+
+/* ---------- Filter panel ---------- */
+.itd-filter-bar {
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 20;                 /* dropdown menus overlay the cards */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 16px;
+  box-shadow: 0 6px 20px rgba(11, 26, 74, 0.07);
+  backdrop-filter: blur(6px);
+}
+
+/* chip: icon · label / value · chevron */
+.itd-fchip {
+  position: relative;
+  flex: 0 1 236px;
+  min-width: 180px;
+  height: 46px;
+  background: #fff;
+  border: 1px solid var(--nk-line);
+  border-radius: 12px;
+  box-shadow: 0 3px 10px rgba(11, 26, 74, 0.07);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.itd-fchip:hover { border-color: #B7CBEE; }
+.itd-fchip:focus-within { border-color: #5F8FEA; box-shadow: 0 0 0 3px rgba(11, 68, 200, 0.12); }
+.itd-fchip-icon {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  color: var(--nk-blue);
+  pointer-events: none;
+  z-index: 1;
+}
+.itd-fchip-chev {
+  position: absolute;
+  right: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--nk-navy);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* the existing dropdown component fills the whole chip, so hovering anywhere opens it */
+.itd-wrap .itd-fchip .reworkerdropdown-container {
+  position: static;
+  height: 100%;
+  padding: 0 30px 0 44px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  cursor: pointer;
+  min-width: 0;
+}
+.itd-wrap .itd-fchip .reworkerdropdown-label,
+.itd-wrap .itd-fchip-label {
+  margin: 0;
+  color: var(--nk-navy);
+  font: 700 13px/1.2 'Segoe UI', sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: 0;
+}
+.itd-wrap .itd-fchip .selected-value,
+.itd-wrap .itd-fchip .reworkerdropdown-container:not(:has(.selected-value))::after {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: #475569;
+  font: 600 11.5px/1.3 'Segoe UI', sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.itd-wrap .itd-fchip .selected-value { color: #0F172A; }
+/* placeholder text ("All …") while nothing is picked — text comes from the chip's --itd-all */
+.itd-wrap .itd-fchip .reworkerdropdown-container:not(:has(.selected-value))::after {
+  content: var(--itd-all, "All");
+}
+
+/* dropdown menu aligned to the chip */
+.itd-wrap .itd-fchip .reworkerdropdown-menu {
+  top: calc(100% - 2px);
+  left: 0;
+  min-width: 100%;
+  width: max(100%, 220px);
+  max-height: 260px;
+  padding: 4px 0;
+  border: 1px solid var(--nk-line);
+  border-radius: 12px;
+  box-shadow: 0 14px 30px rgba(11, 26, 74, 0.16);
+  z-index: 60;
+}
+.itd-wrap .itd-fchip .reworkerdropdown-search {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--nk-line);
+  font-size: 12.5px;
+  color: var(--nk-navy);
+}
+.itd-wrap .itd-fchip .dropdown-item {
+  padding: 7px 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #1E293B;
+  cursor: pointer;
+}
+.itd-wrap .itd-fchip .dropdown-item:hover { background: #EEF3FE; color: var(--nk-blue); }
+
+/* date chips */
+.itd-fchip-date {
+  display: flex;
+  align-items: center;
+  padding: 0 30px 0 44px;
+}
+.itd-fchip-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.itd-date-input {
+  position: relative;
+  width: 100%;
+  height: 18px;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #475569;
+  font: 600 11.5px 'Segoe UI', sans-serif;
+  cursor: pointer;
+  color-scheme: light;
+}
+/* whole field opens the native picker; the chip already shows a calendar icon */
+.itd-date-input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* product family tag (shown after a product group is picked) */
+.itd-family {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  max-width: 220px;
+  padding: 0 12px;
+  border-radius: 15px;
+  background: #EEF3FE;
+  border: 1px solid #C9D8F7;
+  color: var(--nk-blue);
+  font: 700 12px 'Segoe UI', sans-serif;
+  white-space: nowrap;
+}
+.itd-family span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.itd-family svg { flex: 0 0 auto; }
+
+/* Reset (filters apply automatically on change, so there is no Apply button) */
+.itd-filter-btns {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 0 0 auto;
+}
+.itd-btn-reset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 46px;
+  min-width: 108px;
+  padding: 0 20px;
+  border-radius: 12px;
+  font: 700 15px 'Segoe UI', sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: box-shadow 0.15s, background-color 0.15s, border-color 0.15s;
+  background: #fff;
+  border: 1px solid var(--nk-line);
+  color: var(--nk-navy);
+  box-shadow: 0 3px 10px rgba(11, 26, 74, 0.07);
+}
+.itd-btn-reset svg { color: var(--nk-blue); }
+.itd-btn-reset:hover,
+.itd-btn-reset.is-active { border-color: #B7CBEE; background: #F8FAFF; }
+
+/* ---------- TAT cards ----------
+   Desktop: four equal cards fill the height left under the header/filters,
+   so the dashboard fits the viewport with no blank band and no page scroll. */
+.itd-grid {
+  flex: 1 1 0;
+  min-height: 320px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--itd-gap);
+}
+
+.itd-card {
+  --tone: #7B2FE0;
+  --tone-soft: #F1E8FE;
+  --wave-a: #A24DE6;
+  --wave-b: #D4B0FA;
+  --head-bg: #F7F2FF;
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, var(--head-bg) 0%, #FFFFFF 120px);
+  border: 1px solid #E2E8F5;
+  border-radius: 16px;
+  box-shadow: 0 6px 20px rgba(11, 26, 74, 0.08);
+  overflow: hidden;
+  transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+}
+.itd-card:hover {
+  transform: translateY(-2px);
+  border-color: #CBD6F0;
+  box-shadow: 0 12px 28px rgba(11, 26, 74, 0.12);
+}
+/* decorative gradient wave in the top-right corner */
+.itd-card::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -64px;
+  right: -46px;
+  width: 64%;
+  height: 128px;
+  pointer-events: none;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 70% 30%, var(--wave-a) 0%, var(--wave-b) 42%, rgba(255, 255, 255, 0) 72%);
+  opacity: 0.55;
+}
+.itd-card::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -74px;
+  right: -12px;
+  width: 72%;
+  height: 128px;
+  pointer-events: none;
+  border-radius: 50%;
+  border-bottom: 2px solid rgba(255, 255, 255, 0.8);
+  transform: rotate(-8deg);
+}
+.itd-card-a1 { --tone: #7B2FE0; --tone-soft: #F0E6FE; --wave-a: #A24DE6; --wave-b: #D4B0FA; --head-bg: #F7F2FF; }
+.itd-card-a2 { --tone: #1565E8; --tone-soft: #E2EDFE; --wave-a: #2F8BFF; --wave-b: #A3CBFF; --head-bg: #F0F6FF; }
+.itd-card-st { --tone: #0AA5C2; --tone-soft: #DDF6FB; --wave-a: #14C8E0; --wave-b: #92EAF5; --head-bg: #EEFBFD; }
+.itd-card-oa { --tone: #0B3FC4; --tone-soft: #E2E9FB; --wave-a: #3B5BDB; --wave-b: #A5B6F2; --head-bg: #F0F3FD; }
+
+.itd-card-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px 10px;
+  min-width: 0;
+}
+.itd-card-icon {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: var(--tone-soft);
+  color: var(--tone);
+  box-shadow: 0 3px 10px rgba(11, 26, 74, 0.08);
+}
+.itd-card-titles { min-width: 0; }
+.itd-card-title {
+  margin: 0;
+  font: 700 15px/1.25 'Segoe UI', sans-serif;
+  color: var(--nk-navy);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.itd-card-sub {
+  margin: 2px 0 0;
+  font: 500 12px/1.3 'Segoe UI', sans-serif;
+  color: #334155;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* scrollable bar chart: fills the card, scrolls vertically when there are many product groups */
+.itd-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  margin: 0 6px 10px 10px;
+  padding-right: 4px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--tone) transparent;
+}
+.itd-scroll::-webkit-scrollbar { width: 6px; }
+.itd-scroll::-webkit-scrollbar-track { background: transparent; }
+.itd-scroll::-webkit-scrollbar-thumb { background: var(--tone); border-radius: 6px; }
+.itd-chart {
+  position: relative;
+  min-height: 160px;
+}
+
+/* ---------- Responsive ---------- */
+/* below 1200px the cards wrap into two columns: switch from
+   "fill the viewport" to natural height with fixed-height cards */
+@media (max-width: 1199px) {
+  .itd-grid {
+    flex: 0 0 auto;
+    min-height: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+    grid-auto-rows: 360px;
+  }
+}
+@media (max-width: 700px) {
+  .itd-wrap { --itd-pad: 12px; --itd-gap: 12px; }
+  .itd-brand { gap: 10px; }
+  .itd-brand-logo-wrap { height: 22px; }
+  .itd-brand-logo { height: 58px; margin: 0 -4px; }
+  .itd-brand-divider { height: 34px; }
+  .itd-brand-icon { width: 38px; height: 38px; }
+  .itd-brand-icon svg { width: 22px; height: 22px; }
+  .itd-page-title { font-size: 18px; }
+  .itd-page-sub { font-size: 12px; }
+  .itd-date-pill { height: 36px; font-size: 13px; }
+  .itd-fchip { flex: 1 1 100%; min-width: 0; }
+  .itd-filter-btns { flex: 1 1 100%; }
+  .itd-filter-btns > button { flex: 1 1 0; min-width: 0; height: 42px; }
+  .itd-grid { grid-template-columns: minmax(0, 1fr); grid-auto-rows: 340px; }
+}

@@ -20,6 +20,75 @@ import ChartDataLabels from 'chartjs-plugin-datalabels';
 
 ChartJS.register(BarElement, ArcElement, CategoryScale, LinearScale, Tooltip, Legend, ChartDataLabels);
 
+// ---- UI only: Nokia redesign (funnel chart, icons, logo, page styles) ----
+import {
+  ChartNoAxesColumnIncreasing, ChartColumn, ChartBarDecreasing, ChartColumnIncreasing,
+  CalendarDays, Calendar, CalendarRange, Cpu, Box, Barcode, Layers, Users, CircleCheck,
+  ChevronDown, Search, RotateCcw, Funnel, EllipsisVertical
+} from 'lucide-react';
+import nokiaLogo from '../../assets/Nokia-Logo.png';
+import './ReworkerSummaryDashboard.css';
+
+// Nokia palette used by the charts and the HTML legends
+const RSD = {
+  navy: '#0B1A4A',
+  grid: 'rgba(11, 26, 74, 0.07)',
+  green: ['#0E8F55', '#25B872'],
+  blue: ['#1453D6', '#3B86F7'],
+  teal: ['#0FA978', '#34D39C'],
+  magenta: ['#D0127C', '#F04BA2'],
+  cyan: ['#0AA2DE', '#2AD4F2'],
+  purple: ['#8B2FE6', '#C58AF8'],
+  lime: ['#5FB510', '#A3E635'],
+};
+// funnel segments, top → bottom (blue, purple, lime, then cyan / magenta if there are more types)
+const RSD_FUNNEL_COLORS = [
+  { from: '#1A56E0', to: '#2F7BF5', text: '#FFFFFF' },
+  { from: '#A24DE6', to: '#C07BF3', text: '#FFFFFF' },
+  { from: '#7CC417', to: '#9BDD2A', text: '#0B1A4A' },
+  { from: '#0A9FD8', to: '#2AD4F2', text: '#FFFFFF' },
+  { from: '#D0127C', to: '#F04BA2', text: '#FFFFFF' },
+];
+const RSD_FUNNEL_MIN_W = 36;   // bottom width of the last segment, % of the funnel width
+
+// vertical gradient (bottom → top) for column bars
+const rsdVGradient = ([dark, light]) => (context) => {
+  const { ctx, chartArea } = context.chart;
+  if (!chartArea) return dark;
+  const g = ctx.createLinearGradient(0, chartArea.bottom, 0, chartArea.top);
+  g.addColorStop(0, dark);
+  g.addColorStop(1, light);
+  return g;
+};
+// horizontal gradient (left → right) for horizontal bars
+const rsdHGradient = ([dark, light]) => (context) => {
+  const { ctx, chartArea } = context.chart;
+  if (!chartArea) return dark;
+  const g = ctx.createLinearGradient(chartArea.left, 0, chartArea.right, 0);
+  g.addColorStop(0, dark);
+  g.addColorStop(1, light);
+  return g;
+};
+const rsdTooltip = {
+  backgroundColor: RSD.navy,
+  titleFont: { weight: '700', size: 12 },
+  bodyFont: { weight: '600', size: 12 },
+  padding: 10,
+  cornerRadius: 8,
+  displayColors: false,
+};
+const rsdTicks = { color: RSD.navy, font: { size: 12, weight: '600' } };
+
+// filter chip: icon · (existing dropdown component) · chevron.
+// allText is shown under the label while the dropdown has no selection.
+const RsdFilterChip = ({ icon: Icon, allText, children }) => (
+  <div className="rsd-fchip" style={{ '--rsd-all': JSON.stringify(String(allText || 'All')) }}>
+    <span className="rsd-fchip-icon"><Icon size={20} strokeWidth={2.2} /></span>
+    {children}
+    <ChevronDown className="rsd-fchip-chev" size={17} strokeWidth={2.4} />
+  </div>
+);
+
 
 const ReworkerSummaryDashboard = () => {
 
@@ -165,20 +234,20 @@ const ReworkerSummaryDashboard = () => {
       {
         label: 'Total boards',
         data: totalSummary.map(item => item.totalBoards),
-        backgroundColor: '#08894f ',
-        borderRadius: 5,
+        backgroundColor: rsdVGradient(RSD.green),
+        borderRadius: 6,
         borderSkipped: false,
-        barPercentage: 0.75,
-        categoryPercentage: 0.6,
+        barPercentage: 0.82,
+        categoryPercentage: 0.62,
       },
       {
         label: 'Total picked qty',
         data: totalSummary.map(item => item.totalPickedQty),
-        backgroundColor: '#217af6 ',
-        borderRadius: 5,
+        backgroundColor: rsdVGradient(RSD.blue),
+        borderRadius: 6,
         borderSkipped: false,
-        barPercentage: 0.75,
-        categoryPercentage: 0.6,
+        barPercentage: 0.82,
+        categoryPercentage: 0.62,
       },
     ],
   };
@@ -204,6 +273,7 @@ const ReworkerSummaryDashboard = () => {
     plugins: {
       legend: { display: false },
       tooltip: {
+        ...rsdTooltip,
         callbacks: {
           label: ctx => ctx.parsed.y,
         },
@@ -212,14 +282,14 @@ const ReworkerSummaryDashboard = () => {
         color: 'White',              // ← changed to black
         anchor: 'center',
         align: 'center',
-        font: { weight: 'bold', size: 12 },
+        font: { weight: 'bold', size: 11 },
         formatter: value => value >= 1000 ? (value / 1000).toFixed(1) + ' K' : value,
         rotation: -90,
       },
     },
     scales: {
-      x: { grid: { display: false }, ticks: { color: 'black' } },   // ← black
-      y: { grid: { color: 'rgba(0,0,0,0.07)' }, ticks: { color: 'black' } },  // ← black
+      x: { grid: { display: false }, border: { display: false }, ticks: { ...rsdTicks, font: { size: 12, weight: '700' } } },
+      y: { grid: { color: RSD.grid }, border: { display: false }, ticks: rsdTicks },
     },
   };
 
@@ -230,20 +300,20 @@ const ReworkerSummaryDashboard = () => {
     {
       label: 'Total boards',
       data: weeklyData.map(item => item.totalBoards),
-      backgroundColor: '#07b466',
-      borderRadius: 5,
+      backgroundColor: rsdVGradient(RSD.teal),
+      borderRadius: 4,
       borderSkipped: false,
-      barPercentage: 0.75,
-      categoryPercentage: 0.6,
+      barPercentage: 0.82,
+      categoryPercentage: 0.62,
     },
     {
       label: 'Total picked qty',
       data: weeklyData.map(item => item.totalPickedQty),
-      backgroundColor: '#cd1580',
-      borderRadius: 5,
+      backgroundColor: rsdVGradient(RSD.magenta),
+      borderRadius: 4,
       borderSkipped: false,
-      barPercentage: 0.75,
-      categoryPercentage: 0.6,
+      barPercentage: 0.82,
+      categoryPercentage: 0.62,
     },
   ],
 };
@@ -282,6 +352,7 @@ const ReworkerSummaryDashboard = () => {
     plugins: {
       legend: { display: false },
       tooltip: {
+        ...rsdTooltip,
         callbacks: {
           label: ctx => ctx.parsed.y,
         },
@@ -290,7 +361,7 @@ const ReworkerSummaryDashboard = () => {
         color: 'white',              // ← changed to black
         anchor: 'center',
         align: 'center',
-        font: { weight: 'bold', size: 12 },
+        font: { weight: 'bold', size: 11 },
         formatter: value => value >= 1000 ? (value / 1000).toFixed(1) + ' K' : value,
         rotation: -90,
       },
@@ -300,11 +371,12 @@ const ReworkerSummaryDashboard = () => {
     //   y: { grid: { color: 'rgba(0,0,0,0.07)' }, ticks: { color: 'black' } },  // ← black
     // },
     scales: {
-  x: { grid: { display: false }, ticks: { color: 'black' } },
+  x: { grid: { display: false }, border: { display: false }, ticks: { ...rsdTicks, font: { size: 11, weight: '700' } } },
   y: {
-    grid: { color: 'rgba(0,0,0,0.07)' },
+    grid: { color: RSD.grid },
+    border: { display: false },
     ticks: {
-      color: 'black',
+      ...rsdTicks,
       // ✅ ADD THIS
       callback: value => value >= 1000 ? (value / 1000).toFixed(1) + ' K' : value,
     },
@@ -320,11 +392,12 @@ const ReworkerSummaryDashboard = () => {
       {
         label: 'Picked Qty',
         data: sortedPartcode.map(p => p.partcodePickedQty),
-        backgroundColor: '#20b2c8',
-        borderRadius: 3,
+        backgroundColor: rsdHGradient(RSD.cyan),
+        borderRadius: 20,
         borderSkipped: false,
-        barPercentage: 0.7,
-        categoryPercentage: 0.8,
+        barPercentage: 0.62,
+        categoryPercentage: 0.9,
+        maxBarThickness: 18,
       },
     ],
   };
@@ -336,16 +409,17 @@ const ReworkerSummaryDashboard = () => {
     plugins: {
       legend: { display: false },
       tooltip: {
+        ...rsdTooltip,
         callbacks: {
           label: ctx => ` ${ctx.parsed.x.toLocaleString()}`,
         },
       },
       datalabels: {
-        color: 'black',              // ← changed to black
+        color: RSD.navy,
         anchor: 'end',
         align: 'end',
-        offset: 4,
-        font: { size: 11, weight: 'bold' },
+        offset: 6,
+        font: { size: 12, weight: 'bold' },
         formatter: value => value >= 1000000
           ? (value / 1000000).toFixed(1) + 'M'
           : value >= 1000
@@ -361,14 +435,15 @@ const ReworkerSummaryDashboard = () => {
       },
       y: {
         grid: { display: false },
+        border: { display: false },
         ticks: {
-          color: 'black',            // ← changed to black
-          font: { size: 11 },
+          color: RSD.navy,
+          font: { size: 12, weight: '600' },
         },
       },
     },
     layout: {
-      padding: { right: 50 },
+      padding: { right: 56 },
     },
   };
 
@@ -380,11 +455,12 @@ const ReworkerSummaryDashboard = () => {
       {
         label: 'Picked Qty',
         data: sortedRework.map(p => p.reworkerPickedQty),
-        backgroundColor: '#ecb11c',
-        borderRadius: 3,
+        backgroundColor: rsdHGradient(RSD.purple),
+        borderRadius: 20,
         borderSkipped: false,
-        barPercentage: 0.7,
-        categoryPercentage: 0.8,
+        barPercentage: 0.62,
+        categoryPercentage: 0.9,
+        maxBarThickness: 18,
       },
     ],
   };
@@ -396,16 +472,17 @@ const ReworkerSummaryDashboard = () => {
     plugins: {
       legend: { display: false },
       tooltip: {
+        ...rsdTooltip,
         callbacks: {
           label: ctx => ` ${ctx.parsed.x.toLocaleString()}`,
         },
       },
       datalabels: {
-        color: 'black',              // ← changed to black
+        color: RSD.navy,
         anchor: 'end',
         align: 'end',
-        offset: 4,
-        font: { size: 11, weight: 'bold' },
+        offset: 6,
+        font: { size: 12, weight: 'bold' },
         formatter: value => value >= 1000000
           ? (value / 1000000).toFixed(1) + 'M'
           : value >= 1000
@@ -421,14 +498,15 @@ const ReworkerSummaryDashboard = () => {
       },
       y: {
         grid: { display: false },
+        border: { display: false },
         ticks: {
-          color: 'black',            // ← changed to black
-          font: { size: 11 },
+          color: RSD.navy,
+          font: { size: 12, weight: '600' },
         },
       },
     },
     layout: {
-      padding: { right: 50 },
+      padding: { right: 56 },
     },
   };
 
@@ -440,11 +518,12 @@ const ReworkerSummaryDashboard = () => {
       {
         label: 'Picked Qty',
         data: sortedProduct.map(p => p.productPickedQty),
-        backgroundColor: '#0ce4a7',
-        borderRadius: 3,
+        backgroundColor: rsdHGradient(RSD.lime),
+        borderRadius: 20,
         borderSkipped: false,
-        barPercentage: 0.7,
-        categoryPercentage: 0.8,
+        barPercentage: 0.62,
+        categoryPercentage: 0.9,
+        maxBarThickness: 18,
       },
     ],
   };
@@ -456,16 +535,17 @@ const ReworkerSummaryDashboard = () => {
     plugins: {
       legend: { display: false },
       tooltip: {
+        ...rsdTooltip,
         callbacks: {
           label: ctx => ` ${ctx.parsed.x.toLocaleString()}`,
         },
       },
       datalabels: {
-        color: 'black',              // ← changed to black
+        color: RSD.navy,
         anchor: 'end',
         align: 'end',
-        offset: 4,
-        font: { size: 11, weight: 'bold' },
+        offset: 6,
+        font: { size: 12, weight: 'bold' },
         formatter: value => value >= 1000000
           ? (value / 1000000).toFixed(1) + 'M'
           : value >= 1000
@@ -481,14 +561,15 @@ const ReworkerSummaryDashboard = () => {
       },
       y: {
         grid: { display: false },
+        border: { display: false },
         ticks: {
-          color: 'black',            // ← changed to black
-          font: { size: 11 },
+          color: RSD.navy,
+          font: { size: 12, weight: '600' },
         },
       },
     },
     layout: {
-      padding: { right: 50 },
+      padding: { right: 56 },
     },
   };
 
@@ -514,55 +595,142 @@ const ReworkerSummaryDashboard = () => {
 
 
   
+  // funnel display order: largest qty on top (index i still points at the original typeSummary row)
+  // ---- weekly chart: horizontal scroll (UI only) ----
+  // 17 week groups fill the visible width; more weeks widen the plot and scroll.
+  // The Y-axis is drawn by a narrow copy of the same chart in a sticky column, so it stays fixed.
+  const RSD_WEEKS_VISIBLE = 17;
+  const RSD_WEEK_AXIS_W = 58;            // px, width of the fixed Y-axis column
+  const rsdWeekCount = weekchartData.labels.length;
+  const rsdWeekXAxisH = (scale) => { scale.height = 28; };   // same x-axis height in both charts → same y scale
+  const rsdWeekMainOptions = {
+    ...weekchartOptions,
+    scales: {
+      x: {
+        ...weekchartOptions.scales.x,
+        ticks: { ...weekchartOptions.scales.x.ticks, maxRotation: 0 },
+        afterFit: rsdWeekXAxisH,
+      },
+      y: {
+        ...weekchartOptions.scales.y,
+        ticks: { ...weekchartOptions.scales.y.ticks, display: false },
+        afterFit: (scale) => { scale.width = 0; },
+      },
+    },
+  };
+  const rsdWeekAxisData = {
+    labels: weekchartData.labels,
+    datasets: weekchartData.datasets.map(d => ({ ...d, backgroundColor: 'transparent' })),
+  };
+  const rsdWeekAxisOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: false,
+    events: [],
+    plugins: {
+      legend: { display: false },
+      tooltip: { enabled: false },
+      datalabels: { display: false },
+    },
+    scales: {
+      x: {
+        ...weekchartOptions.scales.x,
+        grid: { display: false },
+        ticks: { ...weekchartOptions.scales.x.ticks, color: 'transparent', maxRotation: 0 },
+        afterFit: rsdWeekXAxisH,
+      },
+      y: {
+        ...weekchartOptions.scales.y,
+        grid: { display: false },
+        afterFit: (scale) => { scale.width = RSD_WEEK_AXIS_W; },
+      },
+    },
+  };
+
+  const rsdFunnelRows = typeSummary
+    .map((t, i) => ({ t, i }))
+    .sort((a, b) => Number(b.t.typePickedQty ?? 0) - Number(a.t.typePickedQty ?? 0));
+
   return (
-    <div>
-      <div className='dashboardHeader'>
-        <div className='dashboardDropdown' key={resetKey}>
+    <div className="rsd-wrap">
+      {/* ---------- Header: Nokia logo · divider · icon · title / subtitle · date ---------- */}
+      <div className="rsd-topbar">
+        <div className="rsd-brand">
+          <div className="rsd-brand-logo-wrap">
+            <img className="rsd-brand-logo" src={nokiaLogo} alt="Nokia" />
+          </div>
+          <span className="rsd-brand-divider" aria-hidden="true" />
+          <span className="rsd-brand-icon" aria-hidden="true">
+            <ChartNoAxesColumnIncreasing size={34} strokeWidth={2.2} />
+          </span>
+          <div className="rsd-brand-text">
+            <h1 className="rsd-page-title">Reworker Summary Dashboard</h1>
+            <p className="rsd-page-sub">Rework Performance Overview &amp; Insights</p>
+          </div>
+        </div>
+        <span className="rsd-date-pill">
+          <CalendarDays size={18} strokeWidth={2.2} />
+          {new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+        </span>
+      </div>
+
+      {/* ---------- Filter bar (existing filters + handlers, restyled as chips) ---------- */}
+      <div className='rsd-filter-bar' key={resetKey}>
+        <RsdFilterChip icon={Cpu} allText="All Partcodes">
           <ReworkerSummaryTextfiled label="Partcode" options={partcodes}
             onChange={(v) => handleFilterChange("partcode", v)} />
+        </RsdFilterChip>
 
-          <ReworkerSummaryTextfiled label="Product Names" options={productnames}
+        <RsdFilterChip icon={Box} allText="All Products">
+          <ReworkerSummaryTextfiled label="Product Name" options={productnames}
             onChange={(v) => handleFilterChange("productname", v)} />
+        </RsdFilterChip>
 
-          <ReworkerSummaryTextfiled label="Boardserial Numbers" options={boardserialnumbers}
+        <RsdFilterChip icon={Barcode} allText="All Serial Numbers">
+          <ReworkerSummaryTextfiled label="Board Serial Number" options={boardserialnumbers}
             onChange={(v) => handleFilterChange("boardserialnumber", v)} />
+        </RsdFilterChip>
 
-          <ReworkerSummaryTextfiled label="ReworkerType" options={types}
+        <RsdFilterChip icon={Layers} allText={filters.type || "All Types"}>
+          <ReworkerSummaryTextfiled label="Reworker Type" options={types}
             onChange={(v) => handleFilterChange("type", v)} />
+        </RsdFilterChip>
 
+        <RsdFilterChip icon={Users} allText="All Reworkers">
           <ReworkerSummaryTextfiled label="Reworker" options={reworkernames}
             onChange={(v) => handleFilterChange("reworkname", v)} />
+        </RsdFilterChip>
 
+        <RsdFilterChip icon={CircleCheck} allText={statusMap[filters.status] || "All"}>
           <ReworkerSummaryTextfiled label="Status" options={recordstatuses}
             onChange={(v) => handleFilterChange("status", v)} />
+        </RsdFilterChip>
 
-          {/* <ReworkerSummaryTextfiled label="Year" options={years}
+        <RsdFilterChip icon={Calendar} allText={filters.year || "All Years"}>
+          <ReworkerSummaryTextfiled label="Year" options={years}
             onChange={(v) => {
               setYear(v);
               handleFilterChange("year", v);
-            }} /> */}
+              setFilters(prev => ({
+                ...prev,
+                year: v,
+                startDate: "",   // ← clear date range when year selected
+                endDate: ""
+              }));
+            }}
+          />
+        </RsdFilterChip>
 
-            <ReworkerSummaryTextfiled label="Year" options={years}
-  onChange={(v) => {
-    setYear(v);
-    handleFilterChange("year", v);
-    setFilters(prev => ({ 
-      ...prev, 
-      year: v,
-      startDate: "",   // ← clear date range when year selected
-      endDate: ""
-    }));
-  }} 
-/>
-
-
+        <RsdFilterChip icon={CalendarDays} allText={months[parseInt(filters.month, 10) - 1] || "All Months"}>
           <ReworkerSummaryTextfiled label="Month" options={months}
             onChange={(v) => {
               setMonth(v);
               handleFilterChange("month", v);
             }}
           />
+        </RsdFilterChip>
 
+        <RsdFilterChip icon={CalendarRange} allText={filters.week ? `Week ${filters.week}` : "All Weeks"}>
           <ReworkerSummaryTextfiled
             key={weekResetKey}
             label="Week"
@@ -572,300 +740,237 @@ const ReworkerSummaryDashboard = () => {
               handleFilterChange("week", weekNumber);
             }}
           />
-          <div className="ComCssDashboardButtonMenu" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
-  <label style={{ fontSize: 10, fontWeight: 600, marginBottom: 2, color: '#fff' }}>Start Date</label>
-  <input
-    type="date"
-    value={filters.startDate}
-    // onChange={e => {
-    //   setClearButton(true);
-    //   setFilters(prev => ({ ...prev, startDate: e.target.value }));
-    // }}
-    onChange={e => {
-  setClearButton(true);
-  setFilters(prev => ({ 
-    ...prev, 
-    startDate: e.target.value,
-    year: "",      // ← clear year when date range selected
-    month: "",
-    week: ""
-  }));
-}}
-    style={{
-      padding: '3px 6px', borderRadius: 6, border: '1px solid #ccc',
-      fontSize: 11, height: '28px', boxSizing: 'border-box'
-    }}
-  />
-</div>
+        </RsdFilterChip>
 
-<div className="ComCssDashboardButtonMenu" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
-  <label style={{ fontSize: 10, fontWeight: 600, marginBottom: 2, color: '#fff' }}>End Date</label>
-  <input
-    type="date"
-    value={filters.endDate}
-    // onChange={e => {
-    //   setClearButton(true);
-    //   setFilters(prev => ({ ...prev, endDate: e.target.value }));
-    // }}
-    onChange={e => {
-  setClearButton(true);
-  setFilters(prev => ({ 
-    ...prev, 
-    endDate: e.target.value,
-    year: "",      // ← clear year when date range selected
-    month: "",
-    week: ""
-  }));
-}}
-    style={{
-      padding: '3px 6px', borderRadius: 6, border: '1px solid #ccc',
-      fontSize: 11, height: '28px', boxSizing: 'border-box'
-    }}
-  />
-</div>
+        <div className="rsd-fchip rsd-fchip-date">
+          <span className="rsd-fchip-icon"><CalendarDays size={20} strokeWidth={2.2} /></span>
+          <div className="rsd-fchip-body">
+            <label className="rsd-fchip-label">Start Date</label>
+            <input
+              type="date"
+              className="rsd-date-input"
+              value={filters.startDate}
+              onChange={e => {
+                setClearButton(true);
+                setFilters(prev => ({
+                  ...prev,
+                  startDate: e.target.value,
+                  year: "",      // ← clear year when date range selected
+                  month: "",
+                  week: ""
+                }));
+              }}
+            />
+          </div>
+        </div>
 
-          {clearButton &&
-            <div className="ComCssDashboardButtonMenu">
-              <button className='ComCssSubmitButton' onClick={formClear}> Clear</button>
-            </div>
-          }
+        <div className="rsd-fchip rsd-fchip-date">
+          <span className="rsd-fchip-icon"><CalendarDays size={20} strokeWidth={2.2} /></span>
+          <div className="rsd-fchip-body">
+            <label className="rsd-fchip-label">End Date</label>
+            <input
+              type="date"
+              className="rsd-date-input"
+              value={filters.endDate}
+              onChange={e => {
+                setClearButton(true);
+                setFilters(prev => ({
+                  ...prev,
+                  endDate: e.target.value,
+                  year: "",      // ← clear year when date range selected
+                  month: "",
+                  week: ""
+                }));
+              }}
+            />
+          </div>
+        </div>
+
+        <div className="rsd-filter-btns">
+          {/* Apply → re-runs the existing dashboard fetch with the current filters */}
+          <button type="button" className="rsd-btn-apply" onClick={() => fetchDashboard1()}>
+            <Search size={18} strokeWidth={2.4} /> Apply
+          </button>
+          {/* Reset → existing formClear handler (previously the "Clear" button) */}
+          <button type="button" className={`rsd-btn-reset${clearButton ? ' is-active' : ''}`} onClick={formClear}>
+            <RotateCcw size={17} strokeWidth={2.4} /> Reset
+          </button>
         </div>
       </div>
 
-      <div className='dashFlexboxA'>
-        <div style={{
-          padding: '16px',
-          minHeight: '360px',
-          borderRadius: '8px',
-          boxSizing: 'border-box',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'stretch',
-          justifyContent: 'flex-start'
-        }}>
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12, fontSize: 15, color: 'Blue' }}>  {/* ← black */}
+      {/* ---------- Row 1: two column charts ---------- */}
+      <div className='rsd-grid rsd-grid-2'>
+        <section className="rsd-card">
+          <header className="rsd-card-band">
+            <ChartColumn size={18} strokeWidth={2.6} />
             <span>Rework Qty by Rework Type</span>
+          </header>
+          <div className="rsd-card-body">
+            <div className="rsd-legend">
+              <span className="rsd-legend-item">
+                <i style={{ background: RSD.green[0] }} />
+                Rework Qty
+              </span>
+              <span className="rsd-legend-item">
+                <i style={{ background: RSD.blue[0] }} />
+                Component Changed Qty
+              </span>
+            </div>
+            <div className="rsd-chart-box">
+              <Bar data={chartData} options={chartOptions} />
+            </div>
           </div>
-          <div style={{ display: 'flex', gap: 16, marginBottom: 12, fontSize: 12, color: 'black' }}>  {/* ← black */}
-            <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: '#10ca95', display: 'inline-block' }} />
-              Module Qty
-            </span>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span style={{ width: 10, height: 10, borderRadius: 2, background: '#dd37b4', display: 'inline-block' }} />
-              Component Changed Qty
-            </span>
-          </div>
-          <div style={{ flex: 1, position: 'relative', minHeight: 0 }}>
-            <Bar data={chartData} options={chartOptions} />
-          </div>
-        </div>
+        </section>
 
-        <div style={{
-          padding: '16px',
-          minHeight: '360px',
-          borderRadius: '8px',
-          boxSizing: 'border-box',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'stretch',
-          justifyContent: 'flex-start'
-        }}>
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12, fontSize: 15, color: 'Blue' }}>  {/* ← black */}
+        <section className="rsd-card">
+          <header className="rsd-card-band">
+            <ChartColumn size={18} strokeWidth={2.6} />
             <span>Rework Qty by Rework Type</span>
+          </header>
+          <div className="rsd-card-body">
+            <div className="rsd-legend">
+              <span className="rsd-legend-item">
+                <i style={{ background: RSD.teal[0] }} />
+                Module Qty
+              </span>
+              <span className="rsd-legend-item">
+                <i style={{ background: RSD.magenta[0] }} />
+                Component Changed Qty
+              </span>
+            </div>
+            <div className="rsd-chart-box rsd-xscroll">
+              <div
+                className="rsd-xscroll-track"
+                style={{ '--rsd-weeks': rsdWeekCount, '--rsd-weeks-visible': RSD_WEEKS_VISIBLE, '--rsd-axis-w': `${RSD_WEEK_AXIS_W}px` }}
+              >
+                <div className="rsd-xscroll-axis" aria-hidden="true">
+                  <Bar data={rsdWeekAxisData} options={rsdWeekAxisOptions} />
+                </div>
+                <div className="rsd-xscroll-plot">
+                  <Bar data={weekchartData} options={rsdWeekMainOptions} />
+                </div>
+              </div>
+            </div>
           </div>
-          <div style={{ display: 'flex', gap: 16, marginBottom: 12, fontSize: 12, color: 'black' }}>  {/* ← black */}
-            <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: '#10ca95', display: 'inline-block' }} />
-              Module Qty
-            </span>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span style={{ width: 10, height: 10, borderRadius: 2, background: '#dd37b4', display: 'inline-block' }} />
-              Component Changed Qty
-            </span>
-          </div>
-          <div style={{ flex: 1, position: 'relative', minHeight: 0 }}>
-            <Bar data={weekchartData} options={weekchartOptions} />
-          </div>
-          
-        </div>
+        </section>
       </div>
 
-      <div className='dashFlexbox'>
-        
-        <div>
-          
-          <div style={{
-            overflowY: 'auto',
-            height: '180px',
-            scrollbarWidth: 'thin',
-            scrollbarColor: '#20b2c8 transparent',
-            marginTop: '30px'
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12, fontSize: 15, color: 'Blue' }}>  {/* ← black */}
-              <span>Rework Qty by Partcode</span>
-            </div>
+      {/* ---------- Row 2: three horizontal bar charts ---------- */}
+      <div className='rsd-grid rsd-grid-3'>
+        <section className="rsd-card rsd-card-plain">
+          <header className="rsd-card-head">
+            <span className="rsd-card-tile rsd-tile-cyan"><ChartColumn size={20} strokeWidth={2.4} /></span>
+            <h3>Rework Qty by Partcode</h3>
+            <EllipsisVertical className="rsd-card-kebab" size={18} strokeWidth={2.6} aria-hidden="true" />
+          </header>
+          <div className="rsd-hbar-scroll rsd-scroll-cyan">
             <div style={{
               position: 'relative',
-              height: `${Math.max(totalPartcode.length * 38, 200)}px`,
-              minHeight: '200px',
+              height: '100%',
+              minHeight: `${Math.max(totalPartcode.length * 34, 150)}px`,
             }}>
               <Bar data={partcodeChartData} options={partcodeChartOptions} />
             </div>
           </div>
-        </div>
+        </section>
 
-        <div>
-          <div style={{
-            overflowY: 'auto',
-            height: '180px',
-            scrollbarWidth: 'thin',
-            scrollbarColor: '#20b2c8 transparent',
-            marginTop: '30px'
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12, fontSize: 15, color: 'Blue' }}>  {/* ← black */}
-              <span>Rework Qty by Reworker</span>
-            </div>
+        <section className="rsd-card rsd-card-plain">
+          <header className="rsd-card-head">
+            <span className="rsd-card-tile rsd-tile-purple"><ChartBarDecreasing size={20} strokeWidth={2.4} /></span>
+            <h3>Rework Qty by Reworker</h3>
+            <EllipsisVertical className="rsd-card-kebab" size={18} strokeWidth={2.6} aria-hidden="true" />
+          </header>
+          <div className="rsd-hbar-scroll rsd-scroll-purple">
             <div style={{
               position: 'relative',
-              height: `${Math.max(totalReworkerQty.length * 38, 200)}px`,
-              minHeight: '200px',
+              height: '100%',
+              minHeight: `${Math.max(totalReworkerQty.length * 34, 150)}px`,
             }}>
               <Bar data={reworkerChartData} options={reworkerChartOptions} />
             </div>
           </div>
-        </div>
+        </section>
 
-        <div>
-          <div style={{
-            overflowY: 'auto',
-            height: '180px',
-            scrollbarWidth: 'thin',
-            scrollbarColor: '#20b2c8 transparent',
-            marginTop: '30px'
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12, fontSize: 15, color: 'Blue' }}>  {/* ← black */}
-              <span>Rework Qty by Product</span>
-            </div>
+        <section className="rsd-card rsd-card-plain">
+          <header className="rsd-card-head">
+            <span className="rsd-card-tile rsd-tile-lime"><ChartColumnIncreasing size={20} strokeWidth={2.4} /></span>
+            <h3>Rework Qty by Product</h3>
+            <EllipsisVertical className="rsd-card-kebab" size={18} strokeWidth={2.6} aria-hidden="true" />
+          </header>
+          <div className="rsd-hbar-scroll rsd-scroll-lime">
             <div style={{
               position: 'relative',
-              height: `${Math.max(totalProductSummary.length * 38, 200)}px`,
-              minHeight: '200px',
+              height: '100%',
+              minHeight: `${Math.max(totalProductSummary.length * 34, 150)}px`,
             }}>
               <Bar data={productChartData} options={productChartOptions} />
             </div>
           </div>
+        </section>
+      </div>
 
-
-          
-          
-        </div>
-        <div>
-           <div>
-            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12, fontSize: 15, color: 'Blue' }}>  {/* ← black */}
-              <span>Rework Qty by ReworkType</span>
+      {/* ---------- Row 3: funnel (same data + drill-down as the former doughnut) ---------- */}
+      <div className='rsd-grid rsd-grid-funnel'>
+        <section className="rsd-card rsd-card-plain">
+          <header className="rsd-card-head">
+            <span className="rsd-card-tile rsd-tile-blue"><Funnel size={20} strokeWidth={2.4} /></span>
+            <h3>Rework Qty by Reworker Type</h3>
+          </header>
+          <div className="rsd-funnel-body">
+            {/* Inverted funnel: widths step down by rank (widest on top), so the shape is always a funnel
+                whatever the values are; the numbers and % come straight from typeSummary. */}
+            <div className="rsd-funnel-chart">
+              {rsdFunnelRows.map((row, k) => {
+                const t = row.t;
+                const n = rsdFunnelRows.length;
+                const wTop = 100 - (100 - RSD_FUNNEL_MIN_W) * (k / n);
+                const wBottom = 100 - (100 - RSD_FUNNEL_MIN_W) * ((k + 1) / n);
+                const pct1 = t.percentage != null ? t.percentage.toFixed(1) : '0.0';
+                const pct2 = t.percentage != null ? t.percentage.toFixed(2) : '0.00';
+                const c = RSD_FUNNEL_COLORS[k % RSD_FUNNEL_COLORS.length];
+                return (
+                  <div
+                    key={`${t.type}-${row.i}`}
+                    className="rsd-funnel-seg"
+                    title={`${t.type}: ${t.typePickedQty} (${pct2}%)`}
+                    style={{
+                      background: `linear-gradient(90deg, ${c.from}, ${c.to})`,
+                      color: c.text,
+                      clipPath: `polygon(${(100 - wTop) / 2}% 0, ${(100 + wTop) / 2}% 0, ${(100 + wBottom) / 2}% 100%, ${(100 - wBottom) / 2}% 100%)`,
+                    }}
+                    onClick={() => {
+                      setReworkBar(true);
+                      setClearButton(true);
+                      const index = row.i;
+                      const clickedType = typeSummary[index].type;
+                      setWeekResetKey(prev => prev + 1);
+                      setFilters(prev => ({
+                        ...prev,
+                        type: clickedType,
+                        week: ""
+                      }));
+                    }}
+                  >
+                    <span>{Number(t.typePickedQty ?? 0).toLocaleString()} ({pct1}%)</span>
+                  </div>
+                );
+              })}
             </div>
-           <div style={{ flex: 1, minHeight: '250px', position: 'relative' }}>
-            <Doughnut
-              data={{
-                labels: typeSummary.map(t => t.type),
-                datasets: [
-                  {
-                    data: typeSummary.map(t => t.percentage),
-                    backgroundColor: ['#dbcb1b', '#dd37b4', '#37dd8a', '#37e515', '#378add'],
-                    borderColor: 'white',
-                    borderWidth: 2,
-                  },
-                ],
-              }}
-              options={{
-                responsive: true,
-                maintainAspectRatio: false,
-                layout: { padding: 60 },
-                onClick: (event, elements) => {
-                  setReworkBar(true);
-                  setClearButton(true);
-                  if (elements.length > 0) {
-                    const index = elements[0].index;
-                    const clickedType = typeSummary[index].type;
-                    setWeekResetKey(prev => prev + 1);
-                    setFilters(prev => ({
-                      ...prev,
-                      type: clickedType,
-                      week: ""
-                    }));
-                  }
-                },
-                plugins: {
-                  legend: { display: false },
-                  tooltip: {
-                    callbacks: {
-                      label: ctx => {
-                        const t = typeSummary[ctx.dataIndex];
-                        const pct = t.percentage != null ? t.percentage.toFixed(2) : '0.00';
-                        return `${t.type}: ${t.typePickedQty} (${pct}%)`;
-                      },
-                    },
-                  },
-                  datalabels: {
-                    color: 'black',          // ← changed to black
-                    anchor: 'end',
-                    align: 'end',
-                    offset: 14,
-                    font: { size: 12, weight: 'bold' },
-                    clip: false,
-                    formatter: (value, ctx) => {
-                      const t = typeSummary[ctx.dataIndex];
-                      const pct = t.percentage != null ? t.percentage.toFixed(1) : '0.0';
-                      return `${t.type}\n${t.typePickedQty} (${pct}%)`;
-                    },
-                  },
-                },
-              }}
-              plugins={[
-                {
-                  id: 'arrowConnectors',
-                  afterDraw(chart) {
-                    const { ctx } = chart;
-                    const meta = chart.getDatasetMeta(0);
-                    meta.data.forEach((arc, i) => {
-                      const model = arc;
-                      const midAngle = (model.startAngle + model.endAngle) / 2;
-                      const outerRadius = model.outerRadius;
-                      const cx = model.x;
-                      const cy = model.y;
-                      const x1 = cx + Math.cos(midAngle) * (outerRadius + 4);
-                      const y1 = cy + Math.sin(midAngle) * (outerRadius + 4);
-                      const x2 = cx + Math.cos(midAngle) * (outerRadius + 22);
-                      const y2 = cy + Math.sin(midAngle) * (outerRadius + 22);
-                      const colors = ['#dbcb1b', '#dd37b4', '#37dd8a', '#378add', '#8c1ac9'];
-                      ctx.save();
-                      ctx.strokeStyle = colors[i % colors.length];
-                      ctx.lineWidth = 1.5;
-                      ctx.setLineDash([]);
-                      ctx.beginPath();
-                      ctx.moveTo(x1, y1);
-                      ctx.lineTo(x2, y2);
-                      ctx.stroke();
-                      const arrowSize = 5;
-                      const angle = Math.atan2(y2 - y1, x2 - x1);
-                      ctx.fillStyle = colors[i % colors.length];
-                      ctx.beginPath();
-                      ctx.moveTo(x2, y2);
-                      ctx.lineTo(x2 - arrowSize * Math.cos(angle - Math.PI / 6), y2 - arrowSize * Math.sin(angle - Math.PI / 6));
-                      ctx.lineTo(x2 - arrowSize * Math.cos(angle + Math.PI / 6), y2 - arrowSize * Math.sin(angle + Math.PI / 6));
-                      ctx.closePath();
-                      ctx.fill();
-                      ctx.restore();
-                    });
-                  },
-                },
-              ]}
-            />
+            <ul className="rsd-funnel-legend">
+              {rsdFunnelRows.map((row, k) => (
+                <li key={`${row.t.type}-${row.i}`}>
+                  <i style={{ background: RSD_FUNNEL_COLORS[k % RSD_FUNNEL_COLORS.length].from }} />
+                  <div>
+                    <strong>{row.t.type}</strong>
+                    <span>
+                      {Number(row.t.typePickedQty ?? 0).toLocaleString()} ({row.t.percentage != null ? row.t.percentage.toFixed(1) : '0.0'}%)
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
           </div>
-          </div>
-        </div>
-       
+        </section>
       </div>
     </div>
   );

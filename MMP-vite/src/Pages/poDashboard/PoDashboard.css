@@ -1,0 +1,754 @@
+/* =========================================================
+   PoDashboard.css — Nokia light theme (Procurement Dashboard)
+   Everything is scoped under .pod-wrap so no other page is affected.
+   Compact, fixed px sizes (no vw fonts, zoom or transforms): the page
+   fits the viewport under the app header and the 2 × 2 chart grid takes
+   whatever height is left, so all four charts are visible on desktop.
+   ========================================================= */
+
+.pod-wrap {
+  --nk-navy: #0B1A4A;
+  --nk-blue: #0B44C8;
+  --nk-bright: #1565E8;
+  --nk-line: #DCE4F2;
+  --pod-pad: 14px;
+  --pod-gap: 8px;
+  position: relative;
+  isolation: isolate;
+  /* fill the viewport under the app header (45px); grows (page scrolls) only when the
+     charts would otherwise drop below their minimum readable height */
+  min-height: calc(100vh - 45px);
+  min-height: calc(100dvh - 45px);
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+  padding: 8px var(--pod-pad) 10px;
+  box-sizing: border-box;
+  overflow: clip;              /* decorative waves never add scrollbars */
+  background: linear-gradient(180deg, #EAF0FB 0%, #F1F5FC 45%, #F3F6FC 100%);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  color: var(--nk-navy);
+}
+.pod-wrap *, .pod-wrap *::before, .pod-wrap *::after { box-sizing: border-box; }
+
+/* Nokia gradient waves — top-right ribbon (cyan · blue · purple) and bottom-right glow */
+.pod-wrap::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  width: min(980px, 60%);
+  height: 200px;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 46% 78% at 96% 4%, rgba(176, 92, 240, 0.95), rgba(176, 92, 240, 0) 72%),
+    radial-gradient(ellipse 52% 70% at 74% -8%, rgba(37, 99, 235, 0.92), rgba(37, 99, 235, 0) 72%),
+    radial-gradient(ellipse 42% 58% at 48% -14%, rgba(34, 211, 238, 0.85), rgba(34, 211, 238, 0) 72%);
+}
+.pod-wrap::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  right: -220px;
+  bottom: -200px;
+  width: min(820px, 60%);
+  height: 420px;
+  pointer-events: none;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, rgba(124, 92, 246, 0.22), rgba(79, 140, 247, 0.14) 55%, rgba(234, 240, 251, 0) 100%);
+}
+
+/* recharts: no focus rectangles on sectors / bars */
+.pod-wrap .recharts-wrapper svg *:focus,
+.pod-wrap .recharts-sector:focus,
+.pod-wrap .recharts-rectangle:focus,
+.pod-wrap .recharts-surface:focus { outline: none !important; }
+
+/* ---------- Header ---------- */
+.pod-topbar {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: var(--pod-gap);
+}
+/* thin light ribbons across the gradient (the wave lines) */
+.pod-topbar::before,
+.pod-topbar::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 50%;
+  border-bottom: 2px solid rgba(255, 255, 255, 0.55);
+}
+.pod-topbar::before {
+  top: -200px;
+  right: calc(var(--pod-pad) * -1 - 120px);
+  width: min(900px, 62%);
+  height: 260px;
+  transform: rotate(-8deg);
+}
+.pod-topbar::after {
+  top: -165px;
+  right: calc(var(--pod-pad) * -1 - 60px);
+  width: min(760px, 52%);
+  height: 230px;
+  border-bottom-color: rgba(255, 255, 255, 0.35);
+  transform: rotate(-12deg);
+}
+.pod-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+/* the logo file has wide white padding: show only the wordmark */
+.pod-brand-logo-wrap {
+  flex: 0 0 auto;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+.pod-brand-logo {
+  display: block;
+  height: 60px;
+  width: auto;
+  margin: 0 -4px;
+  mix-blend-mode: multiply;
+}
+.pod-brand-divider {
+  flex: 0 0 auto;
+  width: 2px;
+  height: 32px;
+  border-radius: 1px;
+  background: var(--nk-blue);
+  opacity: 0.85;
+}
+.pod-brand-icon {
+  flex: 0 0 auto;
+  display: flex;
+  color: var(--nk-blue);
+}
+.pod-brand-text { min-width: 0; }
+.pod-page-title {
+  margin: 0;
+  font: 700 20px/1.15 'Segoe UI', system-ui, sans-serif;
+  color: var(--nk-navy);
+  letter-spacing: -0.2px;
+}
+.pod-page-sub {
+  margin: 1px 0 0;
+  font: 500 12.5px/1.3 'Segoe UI', system-ui, sans-serif;
+  color: #1E293B;
+}
+.pod-date-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 3px 10px rgba(11, 26, 74, 0.14);
+  color: var(--nk-navy);
+  font: 700 13px 'Segoe UI', sans-serif;
+  white-space: nowrap;
+}
+.pod-date-pill svg { color: var(--nk-blue); flex: 0 0 auto; width: 16px; height: 16px; }
+
+/* ---------- Filter bar ----------
+   One row whenever the width allows (≈1340px and up): each chip's base width
+   fits its own label, extra space is shared equally, and the row wraps
+   naturally on narrower screens. */
+.pod-filter-bar {
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: var(--pod-gap);
+}
+
+/* chip: icon · label / value · chevron. The native control fills the whole chip,
+   so a click anywhere on it opens the select / date picker. */
+.pod-fchip {
+  --b: 112px;
+  position: relative;
+  display: block;
+  flex: 1 1 var(--b);
+  min-width: 0;
+  max-width: 210px;
+  height: 40px;
+  margin: 0;
+  background: #fff;
+  border: 1px solid var(--nk-line);
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(11, 26, 74, 0.07);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+/* base widths, in filter order: Year · Quarter · Month · GRN Date · PO Send Date ·
+   Technology · Vendor · PO Status · PoTool */
+.pod-filter-bar > .pod-fchip:nth-child(1) { --b: 94px; }
+.pod-filter-bar > .pod-fchip:nth-child(2) { --b: 112px; }
+.pod-filter-bar > .pod-fchip:nth-child(3) { --b: 106px; }
+.pod-filter-bar > .pod-fchip:nth-child(4) { --b: 128px; }
+.pod-filter-bar > .pod-fchip:nth-child(5) { --b: 140px; }
+.pod-filter-bar > .pod-fchip:nth-child(6) { --b: 126px; }
+.pod-filter-bar > .pod-fchip:nth-child(7) { --b: 114px; }
+.pod-filter-bar > .pod-fchip:nth-child(8) { --b: 104px; }
+.pod-filter-bar > .pod-fchip:nth-child(9) { --b: 112px; }
+
+.pod-fchip:hover { border-color: #B7CBEE; }
+.pod-fchip:focus-within { border-color: #5F8FEA; box-shadow: 0 0 0 3px rgba(11, 68, 200, 0.12); }
+.pod-fchip.is-disabled { opacity: 0.6; }
+.pod-fchip.is-disabled:hover { border-color: var(--nk-line); }
+
+.pod-fchip-icon {
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  color: var(--nk-blue);
+  pointer-events: none;
+  z-index: 1;
+}
+.pod-fchip-label {
+  position: absolute;
+  top: 4px;
+  left: 31px;
+  right: 22px;
+  color: var(--nk-navy);
+  font: 700 12px/1.25 'Segoe UI', sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  z-index: 1;
+}
+.pod-fchip-chev {
+  position: absolute;
+  right: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--nk-navy);
+  pointer-events: none;
+  z-index: 1;
+}
+.pod-fchip-ctrl {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 18px 22px 3px 31px;
+  border: none;
+  border-radius: 10px;
+  outline: none;
+  background: transparent;
+  color: #475569;
+  font: 600 11px/1.3 'Segoe UI', sans-serif;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  color-scheme: light;
+}
+.pod-fchip-ctrl:disabled { cursor: not-allowed; }
+.pod-fchip-ctrl option { color: #1E293B; font-size: 12.5px; font-weight: 500; }
+/* whole date field opens the native picker; the chip already shows a calendar icon */
+.pod-fchip-ctrl::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  opacity: 0;
+  cursor: pointer;
+}
+.pod-fchip-ctrl::-webkit-datetime-edit { padding: 0; }
+
+/* Apply / Reset */
+.pod-filter-btns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+.pod-btn-apply,
+.pod-btn-reset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font: 700 13.5px 'Segoe UI', sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: box-shadow 0.15s, background-color 0.15s, border-color 0.15s;
+}
+.pod-btn-apply {
+  border: none;
+  color: #fff;
+  background: linear-gradient(180deg, #1E6FF2 0%, #0F55D6 100%);
+  box-shadow: 0 4px 12px rgba(21, 101, 232, 0.35);
+}
+.pod-btn-apply:hover  { box-shadow: 0 6px 16px rgba(21, 101, 232, 0.45); }
+.pod-btn-apply:active { box-shadow: 0 2px 6px rgba(21, 101, 232, 0.32); }
+/* small spinner in place of the search icon while a request is running */
+.pod-btn-spin {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  animation: pod-spin 0.8s linear infinite;
+}
+.pod-btn-reset {
+  background: #fff;
+  border: 1px solid var(--nk-line);
+  color: var(--nk-navy);
+  box-shadow: 0 2px 8px rgba(11, 26, 74, 0.07);
+}
+.pod-btn-reset svg { color: var(--nk-blue); }
+.pod-btn-reset:hover { border-color: #B7CBEE; background: #F8FAFF; }
+
+/* ---------- Messages ---------- */
+.pod-error {
+  flex: 0 0 auto;
+  margin-bottom: var(--pod-gap);
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: #FEF2F2;
+  border: 1px solid #FECACA;
+  color: #DC2626;
+  font: 600 12px 'Segoe UI', sans-serif;
+}
+.pod-loading {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 40px 0;
+  color: var(--nk-blue);
+  font: 700 14px 'Segoe UI', sans-serif;
+}
+.pod-loading i {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(11, 68, 200, 0.2);
+  border-top-color: var(--nk-blue);
+  animation: pod-spin 0.8s linear infinite;
+}
+@keyframes pod-spin { to { transform: rotate(360deg); } }
+.pod-nodata {
+  height: 100%;
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  color: #94A3B8;
+  font: 600 12.5px 'Segoe UI', sans-serif;
+}
+
+/* ---------- KPI cards ---------- */
+.pod-kpis {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--pod-gap);
+  margin-bottom: var(--pod-gap);
+}
+.pod-kpi {
+  --kpi-bg: linear-gradient(105deg, #F5EFFE 0%, #EEE4FD 55%, #E6D7FB 100%);
+  --kpi-icon: linear-gradient(145deg, #A660F8 0%, #7B2FE0 100%);
+  --kpi-wave: #B57CF4;
+  --kpi-border: #E6DAFA;
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  min-width: 0;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 14px;
+  background: var(--kpi-bg);
+  border: 1px solid var(--kpi-border);
+  border-radius: 12px;
+  box-shadow: 0 4px 12px -6px rgba(11, 26, 74, 0.16);
+  overflow: hidden;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.pod-kpi:hover { transform: translateY(-1px); box-shadow: 0 8px 18px -10px rgba(11, 26, 74, 0.22); }
+.pod-kpi-purple { /* defaults */ }
+.pod-kpi-cyan {
+  --kpi-bg: linear-gradient(105deg, #EBF9FE 0%, #DDF3FC 55%, #CDEDFA 100%);
+  --kpi-icon: linear-gradient(145deg, #34CDF2 0%, #0A9CD2 100%);
+  --kpi-wave: #3CCFF0;
+  --kpi-border: #D2ECF8;
+}
+.pod-kpi-green {
+  --kpi-bg: linear-gradient(105deg, #ECFBF2 0%, #DDF6E7 55%, #CCF1DC 100%);
+  --kpi-icon: linear-gradient(145deg, #2FD67E 0%, #0FA552 100%);
+  --kpi-wave: #3FD886;
+  --kpi-border: #D3F0DF;
+}
+.pod-kpi-magenta {
+  --kpi-bg: linear-gradient(105deg, #FCF0FA 0%, #F7E1F3 55%, #F1D2EC 100%);
+  --kpi-icon: linear-gradient(145deg, #CC4FBA 0%, #9A1E86 100%);
+  --kpi-wave: #DE7ACE;
+  --kpi-border: #F1DCEE;
+}
+.pod-kpi-icon {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--kpi-icon);
+  color: #fff;
+  box-shadow: 0 3px 8px rgba(11, 26, 74, 0.18);
+}
+.pod-kpi-icon svg { width: 20px; height: 20px; }
+.pod-kpi-text { position: relative; z-index: 1; min-width: 0; }
+.pod-kpi-lbl {
+  margin: 0;
+  font: 600 13px/1.2 'Segoe UI', sans-serif;
+  color: var(--nk-navy);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pod-kpi-val {
+  margin: 1px 0 0;
+  font-weight: 800;
+  font-size: clamp(16px, 7cqi, 21px);   /* steps down in narrow cards, never above 21px */
+  line-height: 1.2;
+  letter-spacing: -0.2px;
+  color: var(--nk-navy);
+  font-family: 'Segoe UI', sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* decorative gradient swoosh, bottom-right */
+.pod-kpi-wave {
+  position: absolute;
+  z-index: 0;
+  right: 0;
+  bottom: 0;
+  width: 60%;
+  height: 100%;
+  pointer-events: none;
+}
+.pod-kpi-wave .w1 { fill: var(--kpi-wave); opacity: 0.20; }
+.pod-kpi-wave .w2 { fill: var(--kpi-wave); opacity: 0.38; }
+.pod-kpi-wave .w3 { fill: none; stroke: #fff; stroke-width: 1.6; opacity: 0.85; }
+
+/* ---------- Chart grid ----------
+   Desktop: 2 × 2, both rows share the height left under the header / filters /
+   KPIs equally, so all four charts are visible without page scrolling. */
+.pod-charts {
+  flex: 1 1 0;
+  min-height: calc(2 * 190px + var(--pod-gap));
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(190px, 1fr));
+  gap: var(--pod-gap);
+}
+
+.pod-card {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid #E3EAF6;
+  border-radius: 12px;
+  box-shadow: 0 4px 14px rgba(11, 26, 74, 0.08);
+  overflow: hidden;
+  transition: box-shadow 0.2s;
+}
+.pod-card:hover { box-shadow: 0 8px 22px rgba(11, 26, 74, 0.12); }
+
+/* blue → purple gradient band */
+.pod-card-band {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 8px 0 14px;
+  background: linear-gradient(90deg, #0A3FC2 0%, #1452DE 50%, #3C5FEA 82%, #5B4FE6 100%);
+  color: #fff;
+}
+.pod-card-band > svg { flex: 0 0 auto; width: 18px; height: 18px; }
+.pod-card-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font: 700 14.5px/1.2 'Segoe UI', sans-serif;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pod-view-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 11px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font: 700 12px 'Segoe UI', sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.pod-view-btn svg { width: 12px; height: 12px; }
+.pod-view-btn:hover { background: rgba(255, 255, 255, 0.2); }
+
+.pod-card-body {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 6px 12px 6px 8px;
+}
+
+/* bar chart fills the card body */
+.pod-bar-box { width: 100%; height: 100%; min-height: 0; }
+
+/* ---------- Doughnut + legend ---------- */
+.pod-donut {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pod-donut-chart {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+}
+.pod-donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  text-align: center;
+}
+.pod-donut-center span {
+  font: 700 11.5px/1.2 'Segoe UI', sans-serif;
+  color: var(--nk-navy);
+}
+.pod-donut-center strong {
+  font: 800 15px/1.2 'Segoe UI', sans-serif;
+  color: var(--nk-navy);
+  letter-spacing: -0.2px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pod-legend {
+  flex: 0 1 44%;
+  min-width: 170px;
+  max-width: 380px;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.pod-legend-head {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 0 10px 3px 30px;
+  font: 700 12px 'Segoe UI', sans-serif;
+  color: var(--nk-navy);
+}
+.pod-legend-box {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 8px;
+  border: 1px solid #E3EAF6;
+  border-radius: 8px;
+  background: #fff;
+  scrollbar-width: thin;
+  scrollbar-color: #B7CBEE transparent;
+}
+.pod-legend-box::-webkit-scrollbar { width: 6px; }
+.pod-legend-box::-webkit-scrollbar-thumb { background: #B7CBEE; border-radius: 6px; }
+.pod-legend-row {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 2px;
+  font: 500 11.5px/1.3 'Segoe UI', sans-serif;
+  color: #1E293B;
+}
+.pod-legend-row + .pod-legend-row { border-top: 1px solid #F1F4FA; }
+.pod-legend-row i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: block;
+}
+/* long names wrap instead of being clipped; full name also in the title tooltip */
+.pod-legend-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pod-legend-val {
+  font-weight: 700;
+  color: var(--nk-navy);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+/* name-only legend (Top 10 Part as per Qty) */
+.pod-legend-plain { flex-basis: 32%; max-width: 220px; min-width: 140px; }
+.pod-legend-plain .pod-legend-row { grid-template-columns: 10px minmax(0, 1fr); border-top: none; }
+
+/* chart tooltip */
+.pod-tip {
+  background: #fff;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  padding: 6px 10px;
+  box-shadow: 0 6px 18px rgba(11, 26, 74, 0.14);
+  font-family: 'Segoe UI', sans-serif;
+  max-width: 280px;
+}
+.pod-tip p { margin: 0; }
+.pod-tip-name { color: #475569; font-size: 11.5px; font-weight: 700; overflow-wrap: anywhere; }
+.pod-tip-val { margin-top: 2px !important; color: var(--nk-navy); font-size: 13px; font-weight: 800; }
+
+/* ---------- Expanded chart modal ---------- */
+.pod-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(11, 26, 74, 0.55);
+  backdrop-filter: blur(2px);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+}
+.pod-modal {
+  width: 100%;
+  max-width: 1040px;
+  height: 75vh;
+  max-height: 700px;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 25px 70px rgba(11, 26, 74, 0.35);
+}
+.pod-modal .pod-card-band { height: 44px; padding: 0 14px 0 18px; }
+.pod-modal .pod-card-band > svg { width: 20px; height: 20px; }
+.pod-modal .pod-card-title { font-size: 16px; }
+.pod-modal-close {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 15px;
+  border: 1.5px solid rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font: 700 13px 'Segoe UI', sans-serif;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.pod-modal-close:hover { background: rgba(255, 255, 255, 0.24); }
+.pod-modal-body {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 16px 20px;
+}
+
+/* ---------- Responsive ---------- */
+/* Below 1100px the charts stack in one column: the page switches from
+   "fit the viewport" to natural height and scrolls vertically. */
+@media (max-width: 1099.98px) {
+  .pod-charts {
+    flex: 0 0 auto;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-rows: 300px;
+  }
+}
+
+@media (max-width: 899.98px) {
+  .pod-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 700px) {
+  .pod-wrap { --pod-pad: 10px; }
+  .pod-brand { gap: 8px; }
+  .pod-brand-logo-wrap { height: 18px; }
+  .pod-brand-logo { height: 48px; margin: 0 -3px; }
+  .pod-brand-divider { height: 28px; }
+  .pod-brand-icon svg { width: 22px; height: 22px; }
+  .pod-page-title { font-size: 17px; }
+  .pod-page-sub { font-size: 12px; }
+  .pod-date-pill { height: 30px; font-size: 12px; }
+  .pod-fchip { flex: 1 1 calc(50% - 4px); max-width: none; }
+  .pod-filter-btns { flex: 1 1 100%; margin-left: 0; }
+  .pod-filter-btns > button { flex: 1 1 0; min-width: 0; }
+  /* doughnut on top, legend underneath; cards grow to fit */
+  .pod-charts { grid-auto-rows: auto; }
+  .pod-card-body { flex: 1 1 auto; }
+  .pod-donut { flex-direction: column; align-items: stretch; height: auto; }
+  .pod-donut-chart { flex: 0 0 auto; height: 230px; }
+  .pod-legend,
+  .pod-legend-plain { flex: 0 0 auto; max-width: none; min-width: 0; max-height: 220px; }
+  .pod-bar-box { height: 280px; }
+}
+
+@media (max-width: 420px) {
+  .pod-kpis { grid-template-columns: minmax(0, 1fr); }
+  .pod-fchip { flex-basis: 100%; }
+}

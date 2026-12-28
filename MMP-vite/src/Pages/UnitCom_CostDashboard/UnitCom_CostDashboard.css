@@ -5,9 +5,15 @@
 
 /* ---------- Root / Page ---------- */
 .ucd-wrap {
+  --ucd-pad: 20px;
+  /* Nokia palette */
+  --nk-navy: #0B1A4A;        /* headings / text */
+  --nk-band: #0A1C5C;        /* chart header bands */
+  --nk-blue: #0B44C8;        /* primary blue (Apply, Total Cost) */
+  --nk-line: #DCE4F2;        /* card borders */
   min-height: 100vh;
-  background: linear-gradient(180deg, #F5F8FE 0%, #EDF2FB 100%);
-  padding: 20px;
+  background: #F1F4F9;
+  padding: var(--ucd-pad);
   font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
   color: #e2d9f3;
   box-sizing: border-box;
@@ -24,7 +30,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
-  margin-bottom: 18px;
+  margin-bottom: 16px;
 }
 
 /* FIND and DELETE this entire rule: */
@@ -55,54 +61,91 @@
   gap: 10px;
 }
 
-/* Header: brand tile + title / subtitle */
+/* Header band: title + filters on a light blue band, Nokia blue stripes on the right */
+.ucd-hero {
+  position: relative;
+  margin: calc(var(--ucd-pad) * -1) calc(var(--ucd-pad) * -1) 18px;
+  padding: var(--ucd-pad) var(--ucd-pad) 16px;
+  background: #E6EDF8;
+  border-bottom: 1px solid var(--nk-line);
+}
+.ucd-hero::before {                       /* decorative diagonal stripes (no image) */
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(560px, 36%);
+  pointer-events: none;
+  background: linear-gradient(118deg,
+    transparent 0 30%,
+    rgba(141, 184, 240, 0.55) 30% 40%,
+    transparent 40% 44%,
+    #4D84EE 44% 58%,
+    #1A4FD0 58% 76%,
+    #0B36A8 76% 100%);
+}
+.ucd-hero > * { position: relative; z-index: 1; }   /* content above the stripes */
+
+/* Header: Nokia logo · divider · title / subtitle */
 .ucd-topbar-left {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 18px;
   min-width: 0;
 }
-.ucd-brand-icon {
-  width: 58px;
-  height: 58px;
+/* the logo file has wide white padding: show only the wordmark, white blends into the band */
+.ucd-brand-logo-wrap {
   flex: 0 0 auto;
-  border-radius: 16px;
-  background: #fff;
-  color: #1D6BF3;
+  height: 30px;
   display: flex;
   align-items: center;
-  justify-content: center;
-  box-shadow: 0 4px 14px rgba(29, 78, 216, 0.12);
+  overflow: hidden;
+}
+.ucd-brand-logo {
+  display: block;
+  height: 80px;
+  width: auto;
+  margin: 0 -5px;
+  mix-blend-mode: multiply;
+}
+.ucd-brand-divider {
+  flex: 0 0 auto;
+  width: 2px;
+  height: 44px;
+  border-radius: 1px;
+  background: var(--nk-navy);
+  opacity: 0.85;
 }
 .ucd-brand-text { min-width: 0; }
 .ucd-page-title {
   margin: 0;
-  font: 800 28px/1.15 'Segoe UI', system-ui, sans-serif;
-  color: #0B1A4A;
-  letter-spacing: -0.4px;
+  font: 700 26px/1.15 'Segoe UI', system-ui, sans-serif;
+  color: var(--nk-navy);
+  letter-spacing: -0.3px;
 }
 .ucd-page-sub {
-  margin: 4px 0 0;
-  font: 600 15px/1.3 'Segoe UI', system-ui, sans-serif;
-  color: #2F55C8;
+  margin: 3px 0 0;
+  font: 500 15px/1.3 'Segoe UI', system-ui, sans-serif;
+  color: #1E293B;
 }
 
-/* Date pill */
+/* Date pill (sits on the stripes) */
 .ucd-date-pill {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  height: 46px;
-  padding: 0 18px;
-  border-radius: 14px;
-  background: #fff;
-  border: 1px solid #E3EAF7;
-  box-shadow: 0 4px 14px rgba(29, 78, 216, 0.08);
-  color: #0F172A;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: rgba(232, 238, 248, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 4px 14px rgba(11, 26, 74, 0.12);
+  color: var(--nk-navy);
   font: 700 14px 'Segoe UI', sans-serif;
   white-space: nowrap;
 }
-.ucd-date-pill svg { color: #1D6BF3; flex: 0 0 auto; }
+.ucd-date-pill svg { color: var(--nk-blue); flex: 0 0 auto; }
 
 /* Live badge */
 .ucd-live-badge {
@@ -207,7 +250,7 @@
   background: transparent;
   border: none;
   padding: 0;
-  margin-bottom: 18px;
+  margin-bottom: 0;          /* sits at the bottom of the header band */
   box-shadow: none;
 }
 .ucd-filter-bar .ucd-filter-group { align-items: center; gap: 12px; }
@@ -216,26 +259,26 @@
 .ucd-fchip {
   position: relative;
   flex: 1 1 220px;
-  max-width: 270px;
+  max-width: 250px;
   min-width: 0;
-  min-height: 58px;
+  min-height: 50px;
   display: flex;
   flex-direction: row;
   align-items: center;
   gap: 12px;
-  padding: 9px 14px;
+  padding: 7px 14px;
   background: #fff;
-  border: 1px solid #E3EAF7;
-  border-radius: 14px;
-  box-shadow: 0 4px 14px rgba(29, 78, 216, 0.06);
+  border: 1px solid var(--nk-line);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(11, 26, 74, 0.06);
   cursor: pointer;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
-.ucd-fchip:hover       { border-color: #BFD3F8; }
-.ucd-fchip:focus-within { border-color: #6EA0F7; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+.ucd-fchip:hover       { border-color: #B7CBEE; }
+.ucd-fchip:focus-within { border-color: #5F8FEA; box-shadow: 0 0 0 3px rgba(11, 68, 200, 0.12); }
 .ucd-fchip:has(.ucd-filter-input-warn) { border-color: #F87171; background: #FFF7F7; }
-.ucd-fchip-icon { color: #1D6BF3; display: flex; flex: 0 0 auto; }
-.ucd-fchip-chev { color: #334155; flex: 0 0 auto; pointer-events: none; }
+.ucd-fchip-icon { color: var(--nk-blue); display: flex; flex: 0 0 auto; }
+.ucd-fchip-chev { color: var(--nk-navy); flex: 0 0 auto; pointer-events: none; }
 .ucd-fchip-body {
   flex: 1 1 auto;
   min-width: 0;
@@ -247,7 +290,7 @@
   margin: 0;
   font-size: 13.5px;
   font-weight: 700;
-  color: #0F172A;
+  color: var(--nk-navy);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -340,9 +383,9 @@
   justify-content: center;
   gap: 8px;
   height: 50px;
-  min-width: 128px;
+  min-width: 124px;
   padding: 0 24px;
-  border-radius: 14px;
+  border-radius: 12px;
   font: 700 15px 'Segoe UI', sans-serif;
   white-space: nowrap;
   cursor: pointer;
@@ -350,22 +393,22 @@
 }
 
 .ucd-btn-apply {
-  background: linear-gradient(180deg, #2E7BFF 0%, #1559EA 100%);
+  background: linear-gradient(180deg, #1452DE 0%, #0B3FBF 100%);
   border: none;
   color: #fff;
-  box-shadow: 0 6px 16px rgba(21, 89, 234, 0.32);
+  box-shadow: 0 6px 16px rgba(11, 68, 200, 0.32);
 }
-.ucd-btn-apply:hover  { box-shadow: 0 8px 20px rgba(21, 89, 234, 0.42); }
-.ucd-btn-apply:active { box-shadow: 0 3px 8px rgba(21, 89, 234, 0.32); }
+.ucd-btn-apply:hover  { box-shadow: 0 8px 20px rgba(11, 68, 200, 0.42); }
+.ucd-btn-apply:active { box-shadow: 0 3px 8px rgba(11, 68, 200, 0.32); }
 
 .ucd-btn-reset {
   background: #fff;
-  border: 1px solid #D5E0F3;
-  color: #1E3A8A;
-  box-shadow: 0 4px 14px rgba(29, 78, 216, 0.06);
+  border: 1px solid var(--nk-line);
+  color: var(--nk-navy);
+  box-shadow: 0 2px 8px rgba(11, 26, 74, 0.06);
 }
-.ucd-btn-reset svg { color: #1D6BF3; }
-.ucd-btn-reset:hover { border-color: #A9C2F2; background: #F8FAFF; }
+.ucd-btn-reset svg { color: var(--nk-blue); }
+.ucd-btn-reset:hover { border-color: #B7CBEE; background: #F8FAFF; }
 
 /* ---------- Metric cards ---------- */
 .ucd-metrics {
@@ -383,22 +426,23 @@
 /* Card base — gradient tile, circular icon, label / value / hint, soft wave bottom-right.
    Colours come from per-card CSS variables (no images → nothing extra to load). */
 .ucd-metric {
-  --ucd-card-bg: linear-gradient(135deg, #1E40AF, #3B82F6, #2563EB, #60A5FA);
-  --ucd-icon-bg: rgba(255, 255, 255, 0.22);
+  --ucd-card-bg: linear-gradient(135deg, #F1ECFC, #E9E1FA, #F4F0FD, #E6DDF9);
+  --ucd-icon-bg: #6D28D9;
   --ucd-icon-fg: #fff;
-  --ucd-fg: #fff;
-  --ucd-fg-sub: rgba(255, 255, 255, 0.9);
-  --ucd-wave-fill: rgba(255, 255, 255, 0.22);
-  --ucd-text-shadow: 0 1px 2px rgba(15, 23, 42, 0.22);   /* readability over waves (white text) */
+  --ucd-fg: #0B1A4A;
+  --ucd-fg-sub: #1E293B;
+  --ucd-wave-fill: rgba(255, 255, 255, 0.45);
+  --ucd-text-shadow: none;
   --ucd-delay: 0s;
-  --ucd-border: transparent;
-  --ucd-shadow: rgba(30, 79, 216, 0.28);
+  --ucd-border: #E4DAF8;
+  --ucd-shadow: rgba(11, 26, 74, 0.12);
+  --ucd-dl-fg: #0B1A4A;
   background: var(--ucd-card-bg);
   background-size: 300% 300%;
   animation: ucd-liquid-flow 9s ease-in-out infinite alternate;
   animation-delay: var(--ucd-delay);
   border: 1px solid var(--ucd-border);
-  border-radius: 18px;
+  border-radius: 14px;
   padding: 16px 18px 14px;
   position: relative;
   overflow: hidden;
@@ -419,61 +463,49 @@
 /* Glow overlay not used in this design */
 .ucd-metric-glow { display: none; }
 
-/* Per-card palette */
-.ucd-metric.m5 { /* DTL Issuance (Others) — blue */
-  --ucd-card-bg: linear-gradient(135deg, #1E40AF, #3B82F6, #2563EB, #60A5FA);
+/* Per-card palette (Nokia): pastel tiles with navy text; Total Cost is the solid-blue highlight */
+.ucd-metric.m5 { /* DTL Issuance (Others) — lavender */
   --ucd-delay: 0s;
-  --ucd-icon-bg: #4F8EF7;
-  --ucd-shadow: rgba(26, 71, 209, 0.35);
 }
-.ucd-metric.m6 { /* Sub Module — purple */
-  --ucd-card-bg: linear-gradient(135deg, #5B21B6, #8B5CF6, #7C3AED, #A78BFA);
+.ucd-metric.m6 { /* Sub Module — lavender */
+  --ucd-card-bg: linear-gradient(135deg, #F2EAFB, #EADFF8, #F5EFFC, #E7DBF7);
+  --ucd-icon-bg: #7C3AED;
   --ucd-delay: -1.3s;
-  --ucd-icon-bg: rgba(255, 255, 255, 0.24);
-  --ucd-shadow: rgba(106, 43, 217, 0.32);
 }
-.ucd-metric.m1 { /* Total DTL — green */
-  --ucd-card-bg: linear-gradient(135deg, #15803D, #22C55E, #16A34A, #4ADE80);
+.ucd-metric.m1 { /* Total DTL — light sky blue */
+  --ucd-card-bg: linear-gradient(135deg, #E3F2FC, #D6ECFA, #E9F5FD, #D2EAF9);
+  --ucd-icon-bg: #0A86A6;
+  --ucd-border: #CFE6F6;
   --ucd-delay: -2.6s;
-  --ucd-icon-bg: #0E8C45;
-  --ucd-shadow: rgba(18, 161, 80, 0.3);
 }
-.ucd-metric.m2 { /* Total PTL — orange → yellow, dark text */
-  --ucd-card-bg: linear-gradient(135deg, #FB923C, #FCD34D, #FDBA74, #FDE68A);
-  --ucd-icon-bg: #F97316;
-  --ucd-fg: #111827;
-  --ucd-fg-sub: #1F2937;
-  --ucd-text-shadow: none;
+.ucd-metric.m2 { /* Total PTL — light lime */
+  --ucd-card-bg: linear-gradient(135deg, #F2F8DC, #EAF4CB, #F5FAE3, #E6F1C2);
+  --ucd-icon-bg: #4CA626;
+  --ucd-border: #E1EDB9;
   --ucd-delay: -3.9s;
-  --ucd-shadow: rgba(249, 115, 22, 0.28);
 }
-.ucd-metric.m3 { /* Total Cost — cyan */
-  --ucd-card-bg: linear-gradient(135deg, #0E7490, #06B6D4, #0891B2, #22D3EE);
+.ucd-metric.m3 { /* Total Cost — solid Nokia blue, white text */
+  --ucd-card-bg: linear-gradient(135deg, #0B44C8, #1550D8, #0A3CB4, #1A5BE0);
+  --ucd-icon-bg: rgba(255, 255, 255, 0.2);
+  --ucd-fg: #fff;
+  --ucd-fg-sub: rgba(255, 255, 255, 0.92);
+  --ucd-wave-fill: rgba(255, 255, 255, 0.1);
+  --ucd-text-shadow: 0 1px 2px rgba(11, 26, 74, 0.25);
+  --ucd-border: transparent;
+  --ucd-shadow: rgba(11, 68, 200, 0.4);
+  --ucd-dl-fg: #fff;
   --ucd-delay: -5.2s;
-  --ucd-icon-bg: #0A8DBA;
-  --ucd-shadow: rgba(11, 159, 208, 0.3);
 }
-.ucd-metric.m7 { /* Repaired Qty — lavender pastel */
-  --ucd-card-bg: linear-gradient(135deg, #DDD6FE, #F5F3FF, #EDE9FE, #E9D5FF);
-  --ucd-icon-bg: #8B47F0;
-  --ucd-fg: #12133A;
-  --ucd-fg-sub: #3B3F5C;
-  --ucd-wave-fill: rgba(139, 92, 246, 0.2);
-  --ucd-text-shadow: none;
+.ucd-metric.m7 { /* Repaired Qty — lavender */
+  --ucd-card-bg: linear-gradient(135deg, #F1ECFC, #E8E0FA, #F4F0FD, #E5DCF9);
+  --ucd-icon-bg: #7C3AED;
   --ucd-delay: -6.5s;
-  --ucd-border: #DDD0FB;
-  --ucd-shadow: rgba(139, 71, 240, 0.16);
 }
-.ucd-metric.m4 { /* Avg Cost / Unit — mint pastel */
-  --ucd-card-bg: linear-gradient(135deg, #BBF7D0, #F0FDF4, #DCFCE7, #D1FAE5);
-  --ucd-icon-bg: #12A150;
-  --ucd-fg: #0E2A1A;
-  --ucd-fg-sub: #2F4A3A;
-  --ucd-wave-fill: rgba(22, 163, 74, 0.2);
-  --ucd-text-shadow: none;
+.ucd-metric.m4 { /* Avg Cost / Unit — light lime */
+  --ucd-card-bg: linear-gradient(135deg, #F2F8DC, #EAF4CB, #F5FAE3, #E6F1C2);
+  --ucd-icon-bg: #15803D;
+  --ucd-border: #E1EDB9;
   --ucd-delay: -7.8s;
-  --ucd-border: #BFEBCF;
-  --ucd-shadow: rgba(18, 161, 80, 0.14);
 }
 
 .ucd-metric-icon {
@@ -486,8 +518,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 18px;
-  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12);
+  margin-bottom: 14px;
+  box-shadow: 0 3px 8px rgba(11, 26, 74, 0.14);
 }
 .ucd-metric-icon svg { width: 24px; height: 24px; }
 
@@ -588,19 +620,19 @@
   align-items: center;
   justify-content: center;
   padding: 0;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  background: rgba(255, 255, 255, 0.2);
-  color: var(--ucd-fg);
+  border-radius: 8px;
+  border: none;                    /* plain icon, as in the Nokia design */
+  background: transparent;
+  color: var(--ucd-dl-fg);
   cursor: pointer;
   transition: background-color 0.15s;
 }
-.ucd-metric-dl:hover:not(:disabled) { background: rgba(255, 255, 255, 0.34); }
+.ucd-metric-dl:hover:not(:disabled) { background: rgba(11, 26, 74, 0.08); }
+.ucd-metric.m3 .ucd-metric-dl:hover:not(:disabled) { background: rgba(255, 255, 255, 0.18); }
 .ucd-metric-dl:disabled { cursor: not-allowed; opacity: 0.6; }
 /* no filter applied: looks disabled, click shows the validation message */
 .ucd-metric-dl.ucd-metric-dl-blocked { cursor: not-allowed; opacity: 0.45; }
-.ucd-metric-dl.ucd-metric-dl-blocked:hover { background: rgba(255, 255, 255, 0.22); }
-.ucd-metric.m2 .ucd-metric-dl { background: rgba(255, 255, 255, 0.55); border-color: rgba(255, 255, 255, 0.8); }
+.ucd-metric-dl.ucd-metric-dl-blocked:hover { background: transparent; }
 .ucd-spin { animation: ucd-spin 0.8s linear infinite; }
 
 /* ---------- KPI cards: live "liquid" background ---------- */
@@ -738,17 +770,17 @@
 /* Card base — white body, blue header band, soft border + shadow */
 .ucd-card {
   background: #ffffff;
-  border: 1px solid #D9E4F7;
-  border-radius: 16px;
+  border: 1px solid var(--nk-line);
+  border-radius: 12px;
   padding: 0;
   min-width: 0;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 6px 20px rgba(29, 78, 216, 0.07);
+  box-shadow: 0 4px 14px rgba(11, 26, 74, 0.06);
   transition: box-shadow 0.2s;
 }
-.ucd-card:hover { box-shadow: 0 10px 26px rgba(29, 78, 216, 0.12); }
+.ucd-card:hover { box-shadow: 0 8px 22px rgba(11, 26, 74, 0.1); }
 
 /* Card body (everything under the band) */
 .ucd-card-body {
@@ -770,13 +802,13 @@
 }
 .ucd-card-head > div:first-child { min-width: 0; }
 
-/* Blue gradient header band */
+/* Dark navy header band (Nokia) */
 .ucd-card-head.ucd-card-band {
   margin: 0;
-  padding: 10px 16px;
+  padding: 9px 16px;
   min-height: 48px;
   align-items: center;
-  background: linear-gradient(90deg, #0E3BBE 0%, #1D5FE6 55%, #3E86F7 100%);
+  background: linear-gradient(90deg, var(--nk-band) 0%, #0D2878 100%);
   color: #fff;
 }
 .ucd-band-title {
@@ -801,26 +833,31 @@
 
 /* chart controls sitting on the band */
 .ucd-card-band .ucd-view-select {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.45);
+  background: #13389A;
+  border-color: rgba(255, 255, 255, 0.4);
+  border-radius: 16px;
   color: #fff;
 }
 .ucd-card-band .ucd-view-select:hover { border-color: #fff; }
 .ucd-card-band .ucd-view-select:focus { border-color: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25); }
 .ucd-card-band .ucd-view-select-wrap::after { border-color: #fff; }
 .ucd-card-band .ucd-qty-toggle {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.08);
   border-color: rgba(255, 255, 255, 0.4);
+  border-radius: 16px;
   color: rgba(255, 255, 255, 0.85);
 }
 .ucd-card-band .ucd-qty-toggle .ucd-qty-dot { background: rgba(255, 255, 255, 0.5); }
-.ucd-card-band .ucd-qty-toggle.on { background: #fff; border-color: #fff; color: #1D4ED8; }
-.ucd-card-band .ucd-qty-toggle.on .ucd-qty-dot { background: #9B5CF0; }
+.ucd-card-band .ucd-qty-toggle.on { background: #fff; border-color: #fff; color: var(--nk-blue); }
+.ucd-card-band .ucd-qty-toggle.on .ucd-qty-dot { background: #7C3AED; }
 .ucd-card-band .ucd-pill {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(255, 255, 255, 0.4);
+  background: #13389A;
+  border-color: rgba(255, 255, 255, 0.55);
   color: #fff;
-  font-weight: 600;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 4px 11px;
+  border-radius: 14px;
 }
 
 .ucd-card-title {
@@ -1031,7 +1068,12 @@
 }
 
 @media (max-width: 720px) {
-  .ucd-wrap { padding: 14px; }
+  .ucd-wrap { --ucd-pad: 14px; }
+  .ucd-hero::before { width: 46%; opacity: 0.85; }
+  .ucd-brand-logo-wrap { height: 24px; }
+  .ucd-brand-logo { height: 64px; margin: 0 -4px; }
+  .ucd-brand-divider { height: 36px; }
+  .ucd-topbar-left { gap: 12px; }
   .ucd-charts {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1050,9 +1092,8 @@
   .ucd-filter-bar .ucd-filter-group { align-items: stretch; }
   .ucd-fchip { max-width: none; flex: 0 0 auto; }
   .ucd-filter-btns > button { flex: 1 1 0; min-width: 0; height: 46px; }
-  .ucd-page-title { font-size: 22px; }
+  .ucd-page-title { font-size: 21px; }
   .ucd-page-sub   { font-size: 13px; }
-  .ucd-brand-icon { width: 48px; height: 48px; border-radius: 14px; }
   .ucd-date-pill  { height: 40px; padding: 0 14px; font-size: 13px; }
   .ucd-metric-icon { width: 40px; height: 40px; margin-bottom: 14px; }
 }
@@ -1062,15 +1103,16 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .ucd-wrap {
-    padding: 12px;
+    --ucd-pad: 12px;
   }
   .ucd-card-body { padding: 12px; }
   .ucd-card-head.ucd-card-band { padding: 10px 12px; }
-  .ucd-topbar-left { gap: 12px; }
-  .ucd-page-title { font-size: 19px; }
+  .ucd-topbar-left { gap: 10px; }
+  .ucd-page-title { font-size: 18px; }
   .ucd-page-sub   { font-size: 12px; }
-  .ucd-brand-icon { width: 42px; height: 42px; }
-  .ucd-brand-icon svg { width: 22px; height: 22px; }
+  .ucd-brand-logo-wrap { height: 20px; }
+  .ucd-brand-logo { height: 54px; margin: 0 -3px; }
+  .ucd-brand-divider { height: 30px; }
   .ucd-title {
     font-size: 17px;
   }
@@ -1336,7 +1378,7 @@
   gap: 6px 16px;
   margin-bottom: 8px;
 }
-.ucd-bar-toprow .ucd-card-sub { margin: 0; color: #64748B; font-weight: 600; }
+.ucd-bar-toprow .ucd-card-sub { margin: 0; color: #1E293B; font-weight: 600; }
 .ucd-bar-legend {
   display: flex;
   flex-wrap: wrap;
@@ -1431,7 +1473,7 @@
 .ucd-bd-legend-pct   {
   flex: 0 0 auto;
   font: 700 12.5px 'Segoe UI', sans-serif;
-  color: #1D6BF3;
+  color: var(--nk-navy);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1446,7 +1488,9 @@
   font: 600 12px 'Segoe UI', sans-serif;
   color: #64748B;
 }
-.ucd-bd-foot strong { color: #0F172A; font-size: 13px; font-variant-numeric: tabular-nums; }
+.ucd-bd-foot { color: #1E293B; }
+.ucd-bd-foot strong { color: var(--nk-navy); font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ucd-bd-legend-label { color: var(--nk-navy); font-weight: 700; }
 
 /* narrow card (phones, or two cards side by side on a small tablet): funnel above legend */
 @container (max-width: 400px) {

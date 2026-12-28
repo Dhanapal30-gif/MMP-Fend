@@ -3,6 +3,8 @@ import React, { useState, useMemo, useRef, useEffect } from 'react'
 import { TextField, MenuItem, Autocomplete, formControlLabelClasses, Select, FormControl, InputLabel } from '@mui/material';
 import DataTable from "react-data-table-component";
 import * as XLSX from "xlsx";
+import ExcelJS from "exceljs";
+import { saveAs } from "file-saver";
 import "./Approval.css";
 import { FaFileExcel } from "react-icons/fa";
 import { deleteApproval, deleteBom, downloadBom, downloadSearchBom, fetchApproval, fetchProdcutDetail, getBoMaster, getBomMasterFind, getPartcode, getProduct, getUserMailId, saveApprovalMaster, saveBomMaster, saveBomMasterUpload, updateApproval, updateBomMaster, uploadApprovalMaster } from '../../Services/Services';
@@ -258,6 +260,19 @@ const ApprovalMaster = () => {
         const width = charWrap * charWidth;
         return Math.min(Math.max(width, minWidth), maxWidth);
     };
+    const formatDate = (value) => {
+        if (!value) return "";
+        // Backend LocalDateTime may arrive as [year, month(1-based), day, hour, min, sec, nanos]
+        const date = Array.isArray(value)
+            ? new Date(value[0], (value[1] || 1) - 1, value[2] || 1, value[3] || 0, value[4] || 0, value[5] || 0)
+            : new Date(value);
+        if (isNaN(date.getTime())) return "";
+        return date.toLocaleDateString("en-GB", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric"
+        });
+    };
     const handleSelectAll = (e) => {
         if (e.target.checked) {
             setSelectedRows(approvalMaster.map((row) => row.id)); // ✅ Ensure unique selection key
@@ -347,18 +362,29 @@ const ApprovalMaster = () => {
             wrap: true,
         },
         {
-            name: "Approver1",
+            name: "Approver 1",
             selector: row => row.approver1
                 ? row.approver1.split(",").map(email => <div key={email}>{email}</div>)
                 : "", width: `${calculateColumnWidth(approvalMaster, 'Approver1')}`,
             wrap: true,
         },
         {
-            name: "Approver2",
+            name: "Approver 2",
             selector: row => row.approver2
                 ? row.approver2.split(",").map(email => <div key={email}>{email}</div>)
                 : "", width: `${calculateColumnWidth(approvalMaster, 'Approver2')}`,
             wrap: true,
+        },
+        {
+            name: "Created By",
+            selector: row => row.createdby,
+            wrap: true,
+            width: `${calculateColumnWidth(approvalMaster, 'createdby')}px`
+        },
+        {
+            name: "Created On",
+            selector: row => formatDate(row.createdon),
+            width: `${calculateColumnWidth(approvalMaster, 'createdon')}px`
         }
     ], [approvalMaster, selectedRows]);
 
@@ -751,27 +777,45 @@ const ApprovalMaster = () => {
     //     ...row,
     //     rowIndex: index
     // }));
-    const exportToExcel = (searchText = "") => {
-        if (searchText && searchText.trim() !== "") {
-            if (!Array.isArray(approvalMaster) || filteredApproval.length === 0) {
-                // console.warn("No data to export.");
-                return;
-            }
-            const sheet = XLSX.utils.json_to_sheet(filteredApproval);
-            const workbook = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(workbook, sheet, "Vendors");
-            XLSX.writeFile(workbook, "ApprovalMaster.xlsx");
-
-        } else {
-            if (!Array.isArray(approvalMaster) || approvalMaster.length === 0) {
-                // console.warn("No data to export.");
-                return;
-            }
-            const sheet = XLSX.utils.json_to_sheet(approvalMaster);
-            const workbook = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(workbook, sheet, "Vendors");
-            XLSX.writeFile(workbook, "ApprovalMaster.xlsx");
+    const exportToExcel = async (searchText = "") => {
+        const isSearch = searchText && searchText.trim() !== "";
+        const dataToExport = isSearch ? filteredApproval : approvalMaster;
+        if (!Array.isArray(dataToExport) || dataToExport.length === 0) {
+            // console.warn("No data to export.");
+            return;
         }
+
+        const workbook = new ExcelJS.Workbook();
+        const worksheet = workbook.addWorksheet("ApprovalMaster");
+
+        // Same column names and order as the UI table
+        worksheet.columns = [
+            { header: "Request Type", key: "requesttype", width: 25 },
+            { header: "Component Type", key: "componenttype", width: 20 },
+            { header: "Product Group", key: "productgroup", width: 30 },
+            { header: "Approver 1", key: "approver1", width: 35 },
+            { header: "Approver 2", key: "approver2", width: 35 },
+            { header: "Created By", key: "createdby", width: 20 },
+            { header: "Created On", key: "createdon", width: 18 },
+        ];
+
+        dataToExport.forEach(row => worksheet.addRow({
+            requesttype: row.requesttype ?? "",
+            componenttype: row.componenttype ?? "",
+            productgroup: row.productgroup ?? "",
+            approver1: row.approver1 ?? "",
+            approver2: row.approver2 ?? "",
+            createdby: row.createdby ?? "",
+            createdon: formatDate(row.createdon),
+        }));
+
+        worksheet.getRow(1).eachCell(cell => {
+            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0000FF" } };
+            cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
+        });
+
+        const buffer = await workbook.xlsx.writeBuffer();
+        saveAs(new Blob([buffer], { type: "application/octet-stream" }), "ApprovalMaster.xlsx");
     };
 
     // console.log("formData", formData)

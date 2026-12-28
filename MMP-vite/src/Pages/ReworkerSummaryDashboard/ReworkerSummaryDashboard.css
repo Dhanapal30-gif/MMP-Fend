@@ -1,0 +1,613 @@
+/* =========================================================
+   ReworkerSummaryDashboard.css — Nokia light theme
+   Everything is scoped under .rsd-wrap so the shared
+   dropdown / dashboard classes used by other pages are untouched.
+   ========================================================= */
+
+.rsd-wrap {
+  --nk-navy: #0B1A4A;
+  --nk-blue: #0B44C8;
+  --nk-bright: #1565E8;
+  --nk-line: #DCE4F2;
+  --rsd-pad: 22px;
+  position: relative;
+  isolation: isolate;
+  /* fill the viewport under the app header (45px) */
+  min-height: calc(100vh - 45px);
+  min-height: calc(100dvh - 45px);
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+  padding: 16px var(--rsd-pad) 18px;
+  box-sizing: border-box;
+  overflow: clip;              /* decorative waves never add scrollbars */
+  background: linear-gradient(180deg, #EAF0FB 0%, #F1F5FC 45%, #F3F6FC 100%);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  color: var(--nk-navy);
+}
+.rsd-wrap *, .rsd-wrap *::before, .rsd-wrap *::after { box-sizing: border-box; }
+
+/* Nokia gradient waves — top-right ribbon and bottom-right glow (decorative only) */
+.rsd-wrap::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  width: min(980px, 60%);
+  height: 250px;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 46% 78% at 96% 4%, rgba(176, 92, 240, 0.95), rgba(176, 92, 240, 0) 72%),
+    radial-gradient(ellipse 52% 70% at 74% -8%, rgba(37, 99, 235, 0.92), rgba(37, 99, 235, 0) 72%),
+    radial-gradient(ellipse 42% 58% at 48% -14%, rgba(96, 196, 250, 0.80), rgba(96, 196, 250, 0) 72%);
+}
+/* thin light ribbons across the gradient (the Nokia wave lines) */
+.rsd-topbar { position: relative; }
+.rsd-topbar::before,
+.rsd-topbar::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 50%;
+  border-bottom: 2px solid rgba(255, 255, 255, 0.55);
+}
+.rsd-topbar::before {
+  top: -190px;
+  right: calc(var(--rsd-pad) * -1 - 120px);
+  width: min(900px, 62%);
+  height: 280px;
+  transform: rotate(-8deg);
+}
+.rsd-topbar::after {
+  top: -150px;
+  right: calc(var(--rsd-pad) * -1 - 60px);
+  width: min(760px, 52%);
+  height: 250px;
+  border-bottom-color: rgba(255, 255, 255, 0.35);
+  transform: rotate(-12deg);
+}
+.rsd-wrap::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  right: -220px;
+  bottom: -200px;
+  width: min(820px, 60%);
+  height: 420px;
+  pointer-events: none;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, rgba(124, 92, 246, 0.30), rgba(79, 140, 247, 0.18) 55%, rgba(234, 240, 251, 0) 100%);
+}
+
+/* ---------- Header ---------- */
+.rsd-topbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.rsd-brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+/* the logo file has wide white padding: show only the wordmark */
+.rsd-brand-logo-wrap {
+  flex: 0 0 auto;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+.rsd-brand-logo {
+  display: block;
+  height: 80px;
+  width: auto;
+  margin: 0 -5px;
+  mix-blend-mode: multiply;
+}
+.rsd-brand-divider {
+  flex: 0 0 auto;
+  width: 2px;
+  height: 44px;
+  border-radius: 1px;
+  background: var(--nk-navy);
+  opacity: 0.85;
+}
+.rsd-brand-icon {
+  flex: 0 0 auto;
+  display: flex;
+  color: var(--nk-bright);
+}
+.rsd-brand-text { min-width: 0; }
+.rsd-page-title {
+  margin: 0;
+  font: 700 26px/1.15 'Segoe UI', system-ui, sans-serif;
+  color: var(--nk-navy);
+  letter-spacing: -0.3px;
+}
+.rsd-page-sub {
+  margin: 3px 0 0;
+  font: 500 15px/1.3 'Segoe UI', system-ui, sans-serif;
+  color: #1E293B;
+}
+.rsd-date-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 4px 14px rgba(11, 26, 74, 0.14);
+  color: var(--nk-navy);
+  font: 700 14px 'Segoe UI', sans-serif;
+  white-space: nowrap;
+}
+.rsd-date-pill svg { color: var(--nk-blue); flex: 0 0 auto; }
+
+/* ---------- Filter bar ---------- */
+.rsd-filter-bar {
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 20;                 /* dropdown menus overlay the cards */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin-bottom: 16px;
+}
+
+/* chip: icon · label / value · chevron */
+.rsd-fchip {
+  position: relative;
+  flex: 1 1 auto;
+  max-width: 232px;
+  min-width: 150px;
+  height: 48px;
+  background: #fff;
+  border: 1px solid var(--nk-line);
+  border-radius: 12px;
+  box-shadow: 0 3px 10px rgba(11, 26, 74, 0.07);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.rsd-fchip:hover { border-color: #B7CBEE; }
+.rsd-fchip:focus-within { border-color: #5F8FEA; box-shadow: 0 0 0 3px rgba(11, 68, 200, 0.12); }
+.rsd-fchip-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  color: var(--nk-blue);
+  pointer-events: none;
+  z-index: 1;
+}
+.rsd-fchip-chev {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--nk-navy);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* existing dropdown component fills the whole chip, so hovering anywhere opens it */
+.rsd-wrap .rsd-fchip .reworkerdropdown-container {
+  position: static;
+  height: 100%;
+  padding: 0 32px 0 46px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  cursor: pointer;
+  min-width: 0;
+}
+.rsd-wrap .rsd-fchip .reworkerdropdown-label,
+.rsd-wrap .rsd-fchip-label {
+  margin: 0;
+  color: var(--nk-navy);
+  font: 700 13px/1.2 'Segoe UI', sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: 0;
+}
+.rsd-wrap .rsd-fchip .selected-value,
+.rsd-wrap .rsd-fchip .reworkerdropdown-container:not(:has(.selected-value))::after {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: #475569;
+  font: 600 11.5px/1.3 'Segoe UI', sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rsd-wrap .rsd-fchip .selected-value { color: #0F172A; }
+/* placeholder text ("All …") while nothing is picked — text comes from the chip's --rsd-all */
+.rsd-wrap .rsd-fchip .reworkerdropdown-container:not(:has(.selected-value))::after {
+  content: var(--rsd-all, "All");
+}
+
+/* dropdown menu aligned to the chip */
+.rsd-wrap .rsd-fchip .reworkerdropdown-menu {
+  top: calc(100% - 2px);
+  left: 0;
+  min-width: 100%;
+  width: max(100%, 220px);
+  max-height: 260px;
+  padding: 4px 0;
+  border: 1px solid var(--nk-line);
+  border-radius: 12px;
+  box-shadow: 0 14px 30px rgba(11, 26, 74, 0.16);
+  z-index: 60;
+}
+.rsd-wrap .rsd-fchip .reworkerdropdown-search {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--nk-line);
+  font-size: 12.5px;
+  color: var(--nk-navy);
+}
+.rsd-wrap .rsd-fchip .dropdown-item {
+  padding: 7px 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #1E293B;
+  cursor: pointer;
+}
+.rsd-wrap .rsd-fchip .dropdown-item:hover { background: #EEF3FE; color: var(--nk-blue); }
+
+/* date chips */
+.rsd-fchip-date {
+  display: flex;
+  align-items: center;
+  padding: 0 12px 0 46px;
+}
+.rsd-fchip-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.rsd-date-input {
+  position: relative;
+  width: 100%;
+  height: 18px;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #475569;
+  font: 600 11.5px 'Segoe UI', sans-serif;
+  cursor: pointer;
+}
+/* whole field opens the native picker; the chip already shows a calendar icon */
+.rsd-date-input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* Apply / Reset */
+.rsd-filter-btns {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 0 0 auto;
+}
+.rsd-btn-apply,
+.rsd-btn-reset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  min-width: 116px;
+  padding: 0 22px;
+  border-radius: 12px;
+  font: 700 15px 'Segoe UI', sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: box-shadow 0.15s, background-color 0.15s, border-color 0.15s;
+}
+.rsd-btn-apply {
+  border: none;
+  color: #fff;
+  background: linear-gradient(180deg, #1E6FF2 0%, #0F55D6 100%);
+  box-shadow: 0 6px 16px rgba(21, 101, 232, 0.35);
+}
+.rsd-btn-apply:hover  { box-shadow: 0 8px 20px rgba(21, 101, 232, 0.45); }
+.rsd-btn-apply:active { box-shadow: 0 3px 8px rgba(21, 101, 232, 0.32); }
+.rsd-btn-reset {
+  background: #fff;
+  border: 1px solid var(--nk-line);
+  color: var(--nk-navy);
+  box-shadow: 0 3px 10px rgba(11, 26, 74, 0.07);
+}
+.rsd-btn-reset svg { color: var(--nk-blue); }
+.rsd-btn-reset:hover,
+.rsd-btn-reset.is-active { border-color: #B7CBEE; background: #F8FAFF; }
+
+/* ---------- Grid rows ----------
+   Desktop: the rows share the height left under the header/filters (flex),
+   so the dashboard fills the viewport with no blank band below it. */
+.rsd-grid {
+  display: grid;
+  gap: 16px;
+  flex: 1 1 0;
+  grid-auto-rows: minmax(0, 1fr);
+}
+.rsd-grid + .rsd-grid { margin-top: 16px; }
+.rsd-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); flex-grow: 1.15; min-height: 270px; }
+.rsd-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); min-height: 220px; }
+.rsd-grid-funnel { grid-template-columns: minmax(0, 37%); min-height: 220px; }
+
+/* ---------- Cards ---------- */
+.rsd-card {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid #E3EAF6;
+  border-radius: 14px;
+  box-shadow: 0 6px 20px rgba(11, 26, 74, 0.08);
+  overflow: hidden;
+}
+
+/* blue gradient band (row 1) */
+.rsd-card-band {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 18px;
+  background: linear-gradient(90deg, #0A3FC2 0%, #1658E4 55%, #3F84F5 100%);
+  color: #fff;
+  font: 700 15.5px 'Segoe UI', sans-serif;
+  letter-spacing: 0.1px;
+}
+.rsd-card-band svg { flex: 0 0 auto; }
+.rsd-card-band span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rsd-card-body {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 18px 12px;
+  min-height: 0;
+}
+.rsd-legend {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin-bottom: 8px;
+  font: 600 12.5px 'Segoe UI', sans-serif;
+  color: var(--nk-navy);
+}
+.rsd-legend-item { display: inline-flex; align-items: center; gap: 8px; }
+.rsd-legend-item i {
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+  display: inline-block;
+}
+/* chart area takes whatever height the card has; Chart.js resizes to it */
+.rsd-chart-box {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 160px;
+  overflow: hidden;
+}
+
+/* weekly chart: horizontal scroll with a fixed (sticky) Y-axis column.
+   Plot width = visible width × max(weeks, 17) / 17 → 17 week groups fill the card,
+   more weeks scroll; 17 or fewer → no scrollbar. */
+.rsd-xscroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  container-type: inline-size;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #8FB0EE transparent;
+}
+.rsd-xscroll::-webkit-scrollbar { height: 8px; }
+.rsd-xscroll::-webkit-scrollbar-track { background: transparent; }
+.rsd-xscroll::-webkit-scrollbar-thumb { background: #8FB0EE; border-radius: 8px; }
+.rsd-xscroll::-webkit-scrollbar-thumb:hover { background: #3F84F5; }
+.rsd-xscroll-track {
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+  height: 100%;
+}
+.rsd-xscroll-axis {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  flex: 0 0 var(--rsd-axis-w);
+  width: var(--rsd-axis-w);
+  height: 100%;
+  background: #fff;            /* bars scroll underneath the axis */
+}
+.rsd-xscroll-plot {
+  position: relative;
+  flex: 0 0 auto;
+  height: 100%;
+  width: calc((100cqw - var(--rsd-axis-w)) * max(var(--rsd-weeks), var(--rsd-weeks-visible)) / var(--rsd-weeks-visible));
+}
+
+/* plain white header (rows 2 and 3) */
+.rsd-card-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px 6px;
+}
+.rsd-card-head h3 {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font: 700 17px 'Segoe UI', sans-serif;
+  color: var(--nk-navy);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rsd-card-tile {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.rsd-tile-cyan   { background: #E0F6FD; color: #0AA2DE; }
+.rsd-tile-purple { background: #F1E6FD; color: #8B2FE6; }
+.rsd-tile-lime   { background: #EEF9DC; color: #5FB510; }
+.rsd-tile-blue   { background: #E3ECFD; color: #1F63EA; }
+.rsd-card-kebab { flex: 0 0 auto; color: var(--nk-navy); opacity: 0.8; }
+
+/* horizontal bars: fill the card; scroll only when there are more rows than fit */
+.rsd-hbar-scroll {
+  flex: 1 1 0;
+  min-height: 140px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0 14px 10px 10px;
+  scrollbar-width: thin;
+}
+.rsd-scroll-cyan   { scrollbar-color: #2AD4F2 transparent; }
+.rsd-scroll-purple { scrollbar-color: #C58AF8 transparent; }
+.rsd-scroll-lime   { scrollbar-color: #A3E635 transparent; }
+
+/* ---------- Funnel ---------- */
+.rsd-funnel-body {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+  gap: 22px;
+  padding: 4px 18px 14px;
+}
+.rsd-funnel-chart {
+  flex: 1 1 62%;
+  min-width: 0;
+  min-height: 150px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  filter: drop-shadow(0 4px 8px rgba(11, 26, 74, 0.12));
+}
+.rsd-funnel-seg {
+  flex: 1 1 0;
+  min-height: 30px;
+  max-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12%;
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+.rsd-funnel-seg:hover { filter: brightness(1.08) saturate(1.05); }
+.rsd-funnel-seg span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 700 13px/1.2 'Segoe UI', sans-serif;
+  text-align: center;
+}
+.rsd-funnel-legend {
+  align-self: center;
+  flex: 0 1 200px;
+  min-width: 140px;
+  margin: 0;
+  padding: 12px 14px;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 1px solid #E8EEF8;
+  border-radius: 12px;
+  background: #FBFCFF;
+}
+.rsd-funnel-legend li { display: flex; align-items: flex-start; gap: 12px; }
+.rsd-funnel-legend i {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 15px;
+  margin-top: 2px;
+  border-radius: 3px;
+}
+.rsd-funnel-legend div { min-width: 0; display: flex; flex-direction: column; }
+.rsd-funnel-legend strong,
+.rsd-funnel-legend span {
+  font: 700 12.5px/1.25 'Segoe UI', sans-serif;
+  color: var(--nk-navy);
+  overflow-wrap: anywhere;
+}
+.rsd-funnel-legend strong { font-weight: 600; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1440px) {
+  .rsd-grid-funnel { grid-template-columns: minmax(0, 45%); }
+}
+/* below 1280px the grids wrap into more lines: switch from "fill the viewport"
+   to natural height with card heights sized to the screen */
+@media (max-width: 1280px) {
+  .rsd-grid { flex: 0 0 auto; min-height: 0; grid-auto-rows: auto; }
+  .rsd-grid-2 .rsd-card { height: 340px; }
+  .rsd-grid-3 .rsd-card,
+  .rsd-grid-funnel .rsd-card { height: 290px; }
+  .rsd-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rsd-grid-funnel { grid-template-columns: minmax(0, 1fr); }
+  .rsd-grid-funnel .rsd-card { width: calc(50% - 8px); }
+}
+@media (max-width: 1024px) {
+  .rsd-grid-2 { grid-template-columns: minmax(0, 1fr); }
+  .rsd-grid-funnel .rsd-card { width: auto; }
+}
+@media (max-width: 720px) {
+  .rsd-wrap { --rsd-pad: 12px; }
+  .rsd-grid-3 { grid-template-columns: minmax(0, 1fr); }
+  .rsd-grid-funnel .rsd-card { height: auto; }
+  .rsd-brand { gap: 10px; }
+  .rsd-brand-logo-wrap { height: 22px; }
+  .rsd-brand-logo { height: 58px; margin: 0 -4px; }
+  .rsd-brand-divider { height: 34px; }
+  .rsd-brand-icon svg { width: 26px; height: 26px; }
+  .rsd-page-title { font-size: 18px; }
+  .rsd-page-sub { font-size: 12px; }
+  .rsd-date-pill { height: 38px; font-size: 13px; }
+  .rsd-fchip { flex: 1 1 calc(50% - 6px); max-width: none; min-width: 0; }
+  .rsd-filter-btns { flex: 1 1 100%; }
+  .rsd-filter-btns > button { flex: 1 1 0; min-width: 0; }
+  .rsd-funnel-body { flex-direction: column; }
+  .rsd-funnel-chart { min-height: 140px; }
+    .rsd-funnel-legend { align-self: stretch; flex-basis: auto; }
+}
